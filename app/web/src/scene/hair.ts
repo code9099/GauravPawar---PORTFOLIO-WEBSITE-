@@ -7,7 +7,7 @@ const {cos,sin,PI} = Math
 // Sweep flattened locks along a combed guide. A stable radial frame avoids
 // rolling the cross section when an S-shaped curl passes its inflection.
 export function hair(head:T.Group) {
-  const base=finish('#17121e',.77)
+  const base=finish('#201e1d',.87)
   const wind = new T.Vector3()
   // Flex is quadratic along a lock. Roots stay fixed, lighter tips move
   // farther and the phase travels down each guide with a small delay.
@@ -48,22 +48,22 @@ export function hair(head:T.Group) {
         float fine=1.-smoothstep(.004,.019,footprint);
         float stripe=.43*sin(u*37.)+.31*cos(u*94.)+
           fine*(.24*sin(u*211.)+.17*sin(u*455.));
-        float strand=1.+stripe*.48;
+        float strand=1.+stripe*.54;
         float expose=smoothstep(.01,.42,comb.y);
         float rim=pow(1.-max(0.,dot(view,n)),2.8);
         vec3 light=normalize(vec3(-.62,.88,.25));
         vec3 back=normalize(vec3(.78,.62,-.44));
         float key=max(0.,dot(n,light)), warm=max(0.,dot(n,back));
-        vec3 cool=vec3(.22,.33,.59), sun=vec3(1.,.463,.16);
+        vec3 cool=vec3(.42,.52,.57), sun=vec3(.75,.68,.59);
         float soft=sheen(tangent+.14*n,view+light,13.);
         float sharp=sheen(tangent-.24*n,view+back,46.);
-        vec3 c=vec3(.012,.007,.015)+vec3(.012,.006,.006)*n.y;
-        c+=cool*key*(.132*soft+.028)+sun*warm*(.39*sharp+.106);
-        c+=vec3(.044,.024,.021)*max(n.z,0.)*sheen(tangent+.21*n,view+light,31.);
+        vec3 c=vec3(.017,.015,.014)+vec3(.009,.008,.007)*n.y;
+        c+=cool*key*(.092*soft+.028)+sun*warm*(.088*sharp+.059);
+        c+=vec3(.034,.03,.025)*max(n.z,0.)*sheen(tangent+.21*n,view+light,31.);
         float silk=sheen(tangent+.07*stripe*n,view+light,87.);
-        c+=vec3(.07,.076,.094)*silk*key*(.65+.35*stripe);
+        c+=vec3(.036,.039,.045)*silk*key*(.65+.35*stripe);
         c*=strand*(.46+.54*expose);
-        c+=rim*(sun*warm*.88+cool*key*.58);
+        c+=rim*(sun*warm*.19+cool*key*.16);
         gl_FragColor=vec4(max(c,vec3(.002)),1.);
       }`
   })

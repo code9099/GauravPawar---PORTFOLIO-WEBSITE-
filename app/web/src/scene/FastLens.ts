@@ -28,9 +28,11 @@ const shader = /* glsl */ `
     // Keep grain in this pass on slower devices, avoiding a second
     // full-window blend over the animated canvas and foreground type.
     float tick=floor(time*3.);
-    float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+.17*tick))-.5;
-    rgb += .32 * glow / 12.;
-    rgb += noise*.163*min(rgb,max(vec3(0.),1.-rgb));
+    vec3 p=fract(vec3(gl_FragCoord.xyx+tick)*vec3(.1031,.1030,.0973));
+    p+=dot(p,p.yzx+33.33);
+    float noise=fract((p.x+p.y)*p.z)-.5;
+    rgb += .065 * glow / 12.;
+    rgb += noise*.056*min(rgb,max(vec3(0.),1.-rgb));
     result = vec4(rgb, color.a);
   }
 `

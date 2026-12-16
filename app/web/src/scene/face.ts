@@ -44,15 +44,15 @@ function faceZ(x:number,y:number, section=slice(y)) {
 
 function complexion(x:number,y:number) {
   const ax=abs(x)
-  const color = new T.Color('#bd714e')
+  const color = new T.Color('#b77153')
   const pink = .405*bell((ax-.54)/.215,(y+.337)/.175) + .4*bell(ax/.127,(y+.388)/.109)
-  color.lerp(new T.Color('#d75946'),pink)
+  color.lerp(new T.Color('#c26150'),pink)
   const bounce=.23*bell((ax-.46)/.235,(y+.19)/.095)+.14*bell(ax/.096,(y+.2)/.29)
-  color.lerp(new T.Color('#f7ac79'),bounce)
+  color.lerp(new T.Color('#edab87'),bounce)
   const beardEdge = hairline(ax)
   const beard = (1-smoothstep(y,beardEdge-.13,beardEdge+.06)) * (.77+.18*smoothstep(-y,.755,1.12))
   const moustache=.59*bell((ax-.168)/.163,(y+.543+.11*ax)/.048)
-  color.lerp(new T.Color('#221726'),beard+moustache)
+  color.lerp(new T.Color('#2c2524'),beard+moustache)
   const shadow = .31*bell((ax-.345)/.275,(y-.057)/.178) + .34*bell(ax/.211,(y+.459)/.044)
     + .22*bell(ax/.226,(y+.813)/.069) + .13*bell(ax/.29,(y+.562)/.063)
   return color.multiplyScalar(1-shadow)
@@ -68,6 +68,15 @@ function stubble() {
   brush.fillStyle='white'; brush.fillRect(0,0,c.width,c.height)
   let seed=2263
   const rand=()=> (seed=seed*16807%2147483647)/2147483647
+  // Faint grouped freckles on the cheeks, fixed in skin UV space.
+  for(let j=0;j<380;j++) {
+    const y=-.245+(rand()+rand()-1)*.153
+    const theta=(j%2?1:-1)*(.30+.65*rand())
+    brush.fillStyle='rgba(98,53,28,'+(.05+.22*rand())+')'
+    brush.beginPath()
+    brush.arc((.5+theta/(2*PI))*c.width,Math.acos((y-.0275)/1.2725)/PI*c.height,.37+rand()*1.21,0,2*PI)
+    brush.fill()
+  }
   for(let j=0;j<8000;j++) {
     const y=-1.24+rand()*1.13, theta=(rand()-.5)*3.58
     const ax=abs(slice(y)[0]*sin(theta))
@@ -87,7 +96,7 @@ function stubble() {
 }
 
 export function face(head:T.Group) {
-  const skin=finish('#ffffff',.62)
+  const skin=finish('#ffffff',.8)
   skin.vertexColors=true
   skin.map=stubble()
   const geometry=surface(176,124,(u,v)=>{

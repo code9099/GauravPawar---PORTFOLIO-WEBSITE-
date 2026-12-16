@@ -9,8 +9,8 @@ export default function Resume() {
   useEffect(() => {
     let stops: number[] = []
     const pin=document.getElementById('focus-2')
-    // On portrait screens the internship caption crosses the travelling
-    // lights. Reveal it in its final reading position after their arrival.
+    // On portrait screens the internship caption crosses the moving
+    // thread. Reveal it once the camera reaches the embroidery.
     let previous=-1
     const paths=document.querySelectorAll<HTMLElement>('.timeline .trace')
     const fills:number[]=[]

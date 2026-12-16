@@ -1,22 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560">
 <defs>
-<linearGradient id="sun" x2=".7" y2="1"><stop stop-color="#fff2a7"/><stop offset=".3" stop-color="#ff864c"/><stop offset="1" stop-color="#e73321"/></linearGradient>
-<linearGradient id="sky" x2=".35" y2="1"><stop stop-color="#c7efe2"/><stop offset="1" stop-color="#389896"/></linearGradient>
+
 <g id="block">
-<path fill="#2f8984" d="M0 0L65 33V100L0 67Z"/><path fill="#176467" d="M65 33L130 0V67L65 100Z"/>
-<path fill="#b8efcd" d="M0 0L65 -33L130 0L65 33Z"/>
-<path stroke="#71bab0" d="M12 22L53 43M12 35L53 56M12 48L53 69" stroke-width="6" stroke-dasharray="6 5"/>
+<path fill="#557986" d="M0 0L65 33V100L0 67Z"/><path fill="#284855" d="M65 33L130 0V67L65 100Z"/>
+<path fill="#f0eddd" d="M0 0L65 -33L130 0L65 33Z"/>
+<path stroke="#afc4c5" d="M12 22L53 43M12 35L53 56M12 48L53 69" stroke-width="6" stroke-dasharray="6 5"/>
 </g>
 <pattern id="city" width="296" height="150" patternUnits="userSpaceOnUse">
 <use href="#block" x="0" y="47"/><use href="#block" x="148" y="47" transform="translate(30 -40)"/><use href="#block" x="74" y="122"/><use href="#block" x="222" y="122"/>
 </pattern>
 </defs>
-<path fill="url(#sky)" d="M0 0H1000V560H0Z"/>
+<path fill="#cbdbd7" d="M0 0H1000V560H0Z"/>
 <path fill="url(#city)" d="M0 0H1000V560H0Z" opacity=".45"/>
-<path fill="#c3efd7" d="M-15 69L1000 570H799L-15 169M21 560L1000 66V169L220 560"/>
+<path fill="#eeeada" d="M-15 69L1000 570H799L-15 169M21 560L1000 66V169L220 560"/>
 <use href="#block" x="125" y="310"/><use href="#block" x="715" y="261"/>
-<ellipse cx="500" cy="387" rx="165" ry="74" fill="#066464" opacity=".7"/>
-<g fill="none" stroke="#efffd2" stroke-width="4"><ellipse cx="500" cy="381" rx="158" ry="73"/><ellipse cx="500" cy="381" rx="118" ry="51"/></g>
-<ellipse cx="500" cy="381" rx="54" ry="19" fill="#053c46"/>
-<path fill="url(#sun)" fill-rule="evenodd" d="M500 373Q375 245 375 180A125 125 0 0 1 625 180Q625 245 500 373M500 119A59 59 0 1 0 500 237A59 59 0 1 0 500 119"/>
+<ellipse cx="500" cy="387" rx="165" ry="74" fill="#62818a" opacity=".7"/>
+<g fill="none" stroke="#f0eddd" stroke-width="4"><ellipse cx="500" cy="381" rx="158" ry="73"/><ellipse cx="500" cy="381" rx="118" ry="51"/></g>
+<ellipse cx="500" cy="381" rx="54" ry="19" fill="#283f4b"/>
+<path fill="#b95840" fill-rule="evenodd" d="M500 373Q375 245 375 180A125 125 0 0 1 625 180Q625 245 500 373M500 119A59 59 0 1 0 500 237A59 59 0 1 0 500 119"/>
 </svg>

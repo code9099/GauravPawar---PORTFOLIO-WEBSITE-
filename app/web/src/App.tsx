@@ -5,7 +5,7 @@ import { useStore } from './store'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
 import Grain from './ui/Grain'
-import Orbit, { Star } from './ui/Orbit'
+import Proof, { Mark, Pencil, Swipe } from './ui/Orbit'
 
 const Scene = lazy(() => import('./scene/Scene'))
 
@@ -41,10 +41,10 @@ function Hero({ progress }: {progress: MotionValue<number>}) {
   const bodyY = useTransform(progress, [0,.45], [0,-24])
   const [first,...last] = profile.name.split(' ')
   return <section className="hero" id="home" aria-labelledby="name">
-    <Orbit progress={progress}/>
+    <Proof progress={progress}/>
     <motion.div className="chrome" style={still ? {} : {opacity}}>
       <header>
-        <div className="brand" aria-hidden>G<i>P</i><Star/></div>
+        <div className="brand" aria-hidden><Mark/></div>
         <nav aria-label="Sections">
           <a href="#resume">Résumé</a>
           <a href="#works">Work</a>
@@ -60,8 +60,8 @@ function Hero({ progress }: {progress: MotionValue<number>}) {
     </motion.div>
     <motion.div className="about" style={still ? {} : {filter:blur,opacity}}>
       <div className="intro">
-        <div className="edition label"><Star/> Portfolio <span/> 2026</div>
-        <motion.h1 id="name" style={still ? {} : {y:titleY}}>{first} <em>{last.join(' ')}</em></motion.h1>
+        <div className="edition label"><i aria-hidden/>Portfolio <span/> 2026</div>
+        <motion.h1 id="name" style={still ? {} : {y:titleY}}>{first} <em>{last.join(' ')}<Swipe/></em></motion.h1>
         <motion.p style={still ? {} : {y:bodyY}}>{profile.headline}</motion.p>
         <a href="#works" className="explore">Explore work
           <svg aria-hidden viewBox="0 0 24 24"><path d="M5 5 19 19M19 5V19H5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
@@ -79,11 +79,11 @@ function Contact() {
   const footer=useRef<HTMLElement>(null)
   const {scrollYProgress}=useScroll({target:footer,offset:['start end','end end']})
   const rise=useTransform(scrollYProgress,[.33,.95],[28,0])
-  const turn=useTransform(scrollYProgress,[.16,1],[-58,0])
+  const turn=useTransform(scrollYProgress,[.16,1],[-18,0])
   const opacity=useTransform(scrollYProgress,[.29,.82],[0,1])
   return <footer ref={footer} id="contact">
     <motion.div className="invitation" style={still?{}:{y:rise,opacity}}>
-      <motion.div className="beacon" aria-hidden style={still?{}:{rotate:turn}}><Star/></motion.div>
+      <motion.div className="beacon" aria-hidden style={still?{}:{rotate:turn}}><Pencil/></motion.div>
       <h2>Get in <em>touch</em></h2>
       <Socials/>
     </motion.div>
@@ -98,17 +98,16 @@ export default function App() {
   const { scrollY } = useScroll()
   const progress = useTransform(scrollY, y => y / window.innerHeight)
   const scrim = useTransform(progress,[0,.68],[0,1])
-  const rail = useTransform(progress,[.5,1.08],[0,1])
   const fog = useTransform(scrollY, y => {
     const el = document.getElementById('works')
     return el ? Math.max(0, Math.min(1, 1 - (el.offsetTop - y) / window.innerHeight)) : 0
   })
+  const paper=useTransform(()=>scrim.get()*(1-fog.get()))
   return <div className={still ? 'still' : undefined} data-mode={still ? 'still' : webgl ? 'live' : 'poster'}>
     <div className="scene-bg" aria-hidden>
       {!still && webgl && <SceneBoundary fail={fail}><Suspense fallback={null}><Scene fail={fail}/></Suspense></SceneBoundary>}
     </div>
-    <motion.div className="scrim" style={{opacity:scrim}} aria-hidden/>
-    <motion.div className="glass-rail" style={{opacity:rail}} aria-hidden/>
+    <motion.div className="scrim" style={{opacity:paper}} aria-hidden/>
     <motion.div className="fog" style={{opacity:fog}} aria-hidden/>
     <Grain/>
     <main>

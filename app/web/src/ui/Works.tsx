@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
-import { Star } from './Orbit'
 import { projects, type Work } from '../data/works'
 import { useStore } from '../store'
 
@@ -39,7 +38,7 @@ function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Wo
     <article>
       <button className="close" onClick={close} aria-label="Close case study">
         <svg aria-hidden viewBox="0 0 48 48">
-          <motion.circle cx="24" cy="24" r="22.5" fill="none" stroke="var(--gold)" strokeWidth="1.5"
+          <motion.circle cx="24" cy="24" r="22.5" fill="none" stroke="var(--accent)" strokeWidth="1.5"
             transform="rotate(-90 24 24)" style={{pathLength:reading}}/>
           <path d="M17 17L31 31M31 17L17 31" fill="none" stroke="currentColor" strokeWidth="1.6"/>
         </svg>
@@ -174,7 +173,7 @@ export default function Works() {
           <div className="rail"><motion.div style={{scaleX:fill}}/></div>
           {['Project index',...projects.map(p=>p.title)].map((name,i)=>
             <button key={name} aria-label={'Show '+name} aria-current={current===i?'step':undefined}
-              onClick={()=>goTo(i)}>{i?'0'+i:<Star/>}</button>
+              onClick={()=>goTo(i)}>{i?'0'+i:<svg aria-hidden viewBox="0 0 18 18" width="15" stroke="currentColor" strokeWidth="1.5"><path d="M2 4H16M2 9H16M2 14H16"/></svg>}</button>
           )}
         </div>}
       </div>

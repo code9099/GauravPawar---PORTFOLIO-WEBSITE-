@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { finish, line, oval, part, surface } from './sculpt'
+import { monogram } from './embroidery'
 import type { V3 } from '../data/focusPoints'
 
 const {sin,cos,PI}=Math
@@ -10,12 +11,12 @@ const {lerp}=T.MathUtils
 // The rear faces local +Z. All grip geometry is authored against the
 // physical edge of the case so it stays in contact through the wrist turn.
 function phone(parent:T.Bone) {
-  const metal=finish('#ad8065',.27,.55)
-  const enamel=finish('#282744',.3,.29)
-  const glass=finish('#100f21',.14,.34)
-  const gold=finish('#ffd79c',.28,.38)
-  const lens=finish('#1c2340',.12,.3)
-  gold.emissive.set('#965322')
+  const metal=finish('#94a3a6',.48,.45)
+  const enamel=finish('#a95f4d',.78,.04)
+  const glass=finish('#172832',.31,.27)
+  const silver=finish('#c9ceca',.45,.26)
+  const lens=finish('#263b49',.23,.21)
+  silver.emissive.set('#394744')
   const block=(m:T.Material,size:V3,radius:number,at:V3)=>
     part(parent,new RoundedBoxGeometry(...size,3,radius),m,at)
   block(metal,[.704,1.426,.099],.048,[0,0,0])
@@ -36,27 +37,13 @@ function phone(parent:T.Bone) {
     part(parent,new T.TorusGeometry(.088,.011,7,36),metal,[-.187,y,.105])
     oval(parent,glass,[-.187,y,.101],[.085,.085,.024])
     oval(parent,lens,[-.187,y,.12],[.051,.051,.01])
-    oval(parent,gold,[-.215,y+.035,.128],[.013,.009,.005])
+    oval(parent,silver,[-.215,y+.035,.128],[.013,.009,.005])
   }
-  oval(parent,gold,[.025,.517,.058],[.032,.032,.009])
-  // An enamel version of the lapel insignia above the fingers.
-  const star=new T.Shape()
-  star.moveTo(0,.084)
-  for(let i=0;i<4;i++) {
-    const a=PI*.5*i
-    star.quadraticCurveTo(.012*(cos(a)+sin(a)),.012*(cos(a)-sin(a)),.084*cos(a),-.084*sin(a))
-  }
-  part(parent,new T.ShapeGeometry(star),gold,[.122,.243,.061])
-  const glow=new T.MeshBasicMaterial({color:'#ffdaa1',transparent:true,opacity:0,depthWrite:false})
-  for(let i=0;i<2;i++) {
-    const arc=part(parent,new T.TorusGeometry(.118+i*.046,.005,5,22,1.5),glow,[.122,.243,.063])
-    arc.rotation.z=.03
-    arc.castShadow=false
-  }
+  oval(parent,silver,[.025,.517,.058],[.032,.032,.009])
+  monogram(parent,.302,false).position.set(.121,.257,.062)
   return (t:number)=>{
-    const pulse=T.MathUtils.smoothstep(t,.64,.79)*(1-T.MathUtils.smoothstep(t,.81,.98))
-    glow.opacity=pulse
-    gold.emissiveIntensity=1+2*pulse
+    const reflect=T.MathUtils.smoothstep(t,.61,.75)*(1-T.MathUtils.smoothstep(t,.76,.89))
+    silver.emissiveIntensity=.15+reflect
   }
 }
 
@@ -114,7 +101,7 @@ function grip(hand:T.Bone) {
     [.106,.118,.095,.08,.071,.006],[.104,.098,.093,.082,.068,.006])
   part(hand,mergeGeometries(pieces),skin)
   pieces.forEach(g=>g.dispose())
-  const ring=finish('#f8c17e',.24,.62)
+  const ring=finish('#bdc6c5',.4,.49)
   const band=part(hand,new T.TorusGeometry(.085,.014,7,32),ring,[-.037,-.364,.2])
   band.rotation.set(0,1.2,-.19)
 }
@@ -122,8 +109,8 @@ function grip(hand:T.Bone) {
 // Axial meshes point down local Y. The sleeve is knit at the cuff and
 // flares over the forearm. Soft folds taper out towards the elbow.
 function sleeve(bone:T.Bone,upper:boolean) {
-  const wool=finish('#292c46',.81)
-  const seam=finish('#414360',.77)
+  const wool=finish('#243d4e',.81)
+  const seam=finish('#49616e',.77)
   const profile=(v:number)=>upper?.37+.065*sin(PI*v)-.045*v:
     .205+.136*v+.048*sin(v*PI)+.024*sin(46*v)*Math.exp(-5*v)
   const panel=(u:number,v:number,offset=0):V3=>{
@@ -133,7 +120,7 @@ function sleeve(bone:T.Bone,upper:boolean) {
   }
   part(bone,surface(36,36,(u,v)=>panel(u,upper?v:.066+v*.934),true,true),wool)
   if(upper) return
-  const knit=finish('#19192b',.87)
+  const knit=finish('#142731',.87)
   part(bone,surface(108,8,(u,v)=>{
     const a=PI*2*u, r=.215+.009*cos(a*54)+.009*sin(PI*v)
     return [r*sin(a),-.096*v+.035,r*cos(a)]
@@ -156,7 +143,7 @@ export function makeHandset(root:T.Group) {
   grip(hand)
   sleeve(arm,true)
   sleeve(forearm,false)
-  const joint=oval(rig,finish('#292c46',.8),[0,0,0],[.355,.356,.351])
+  const joint=oval(rig,finish('#243d4e',.8),[0,0,0],[.355,.356,.351])
   const down=new T.Vector3(0,-1,0), axis=new T.Vector3(), pole=new T.Vector3()
   const wrist=new T.Vector3(), elbow=new T.Vector3(), shoulder=new T.Vector3(1.52,-2.56,.12)
   const aim=(bone:T.Bone,from:T.Vector3)=>{

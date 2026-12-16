@@ -27,9 +27,9 @@ export function twill() {
 }
 
 export function tailor(root:T.Group,panel:Panel) {
-  const thread=finish('#827e91',.86)
-  const brass=finish('#cf975b',.39,.59)
-  const tape=finish('#171621',.8)
+  const thread=finish('#748893',.86)
+  const metal=finish('#73868e',.57,.48)
+  const tape=finish('#15222c',.8)
   // One batch for topstitching and one for teeth. Step by arc length
   // so stitch pitch stays constant over the shoulder and lapel curves.
   const stitches:T.Matrix4[]=[], teeth:T.Matrix4[]=[]
@@ -55,7 +55,7 @@ export function tailor(root:T.Group,panel:Panel) {
     run(t=>panel(s,0,.09+.85*t,.026),true)
   }
   for(const batch of [stitches,teeth]) {
-    const mesh=new T.InstancedMesh(new T.BoxGeometry(),batch===teeth?brass:thread,batch.length)
+    const mesh=new T.InstancedMesh(new T.BoxGeometry(),batch===teeth?metal:thread,batch.length)
     batch.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
     mesh.receiveShadow=true
     root.add(mesh)
@@ -64,9 +64,9 @@ export function tailor(root:T.Group,panel:Panel) {
   mount.position.set(...panel(1,0,.317,.048))
   mount.rotation.z=.12
   root.add(mount)
-  part(mount,new T.BoxGeometry(.075,.09,.04),brass)
+  part(mount,new T.BoxGeometry(.075,.09,.04),metal)
   part(mount,new T.BoxGeometry(.051,.061,.044),tape)
-  line(mount,brass,[[0,.034,.016],[0,.028,.06],[0,-.014,.064],[0,-.027,.017]],.009)
-  line(mount,brass,[[-.021,.009,.047],[.021,.009,.047],[.023,-.1,.066],
+  line(mount,metal,[[0,.034,.016],[0,.028,.06],[0,-.014,.064],[0,-.027,.017]],.009)
+  line(mount,metal,[[-.021,.009,.047],[.021,.009,.047],[.023,-.1,.066],
     [.019,-.136,.074],[-.019,-.136,.074],[-.023,-.1,.066]],.008,0,true)
 }

@@ -29,7 +29,7 @@ function procedural() {
     const a = keys[i], b = keys[i+1]
     const mix = (x:number,y:number) => T.MathUtils.lerp(x,y,t)
     focus.fromArray(a.focus).lerp(end.fromArray(b.focus),t)
-    // Pull back between hinge and pin to hold the whole light path in view.
+    // Pull back to keep the thread between the hinge and embroidery in view.
     const reveal = i===1 ? Math.sin(t*Math.PI)**2 : 0
     const distance = (mix(a.height,b.height)+1.32*reveal) / (2 * Math.tan(T.MathUtils.degToRad(cam.fov / 2)))
     cam.rotation.set(0,T.MathUtils.degToRad(mix(a.yaw,b.yaw)),T.MathUtils.degToRad(mix(a.roll,b.roll)),'YXZ')
@@ -106,7 +106,7 @@ export function release(scene: T.Group) {
   const materials = new Set<T.Material>()
   const meshes = new Set<T.BufferGeometry>()
   scene.traverse(o => {
-    if (!(o instanceof T.Mesh)) return
+    if (!(o instanceof T.Mesh || o instanceof T.Line)) return
     if(o instanceof T.InstancedMesh) o.dispose()
     meshes.add(o.geometry)
     for (const material of Array.isArray(o.material) ? o.material : [o.material]) materials.add(material)

@@ -4,7 +4,7 @@ export type V3 = [number, number, number]
 type Entry = { label: string; heading: string; body: string; focus: V3; yaw: number; roll: number; height: number }
 
 // The geometry and content share each stop. Heights are the visible vertical span
-// at the focus plane. Follow the gaze, the lapel star and the opposite temple.
+// at the focus plane. Follow the gaze, the embroidered signature and the opposite temple.
 const entries: Entry[] = [
   { label: 'Education', heading: profile.school, body: profile.degree,
     focus: [.366, .02, .915], yaw: 21, roll: -5, height: 2.23 },
@@ -40,7 +40,7 @@ export function frameAt(y: number, stops: number[], gallery: number, end: number
     if (y > stops[i]) continue
     const prev = stops[i - 1] || 0
     const t = (y - prev) / Math.max(1, stops[i] - prev)
-    // Give the four paths from the glasses to the pin time to resolve.
+    // Let the thread travel from the glasses to the jacket.
     const dwell = i===1 ? .15 : i===0 ? .25 : .3
     const p = saturate((t - dwell) / (1 - 2 * dwell))
     return (i + p * p * (3 - 2 * p)) * FRAMES_PER_NODE

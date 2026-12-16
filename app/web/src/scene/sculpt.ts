@@ -3,13 +3,13 @@ import type { V3 } from '../data/focusPoints'
 
 export function finish(color:string,roughness=.64,metalness=0) {
   const material=new T.MeshStandardMaterial({color,roughness,metalness})
-  // A backlit edge, cooler to camera left. The highlight travels with the
-  // silhouette during the orbit, even as the static shadow map is reused.
+  // Broad, cool window reflection on grazing angles. Keep shadows coloured.
   material.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
       float rim = pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.5);
-      vec3 edge = mix(vec3(.17,.23,.49),vec3(1.1,.47,.135),smoothstep(-.8,.5,normal.x));
-      outgoingLight += edge*rim*(.42+.25*normal.y);
+      vec3 edge = mix(vec3(.038,.054,.067),vec3(.14,.138,.121),smoothstep(-.8,.5,normal.x));
+      outgoingLight += edge*rim*(.68+.24*normal.y);
+      outgoingLight = outgoingLight*.96+vec3(.004,.005,.006);
       #include <opaque_fragment>
     `)
   }

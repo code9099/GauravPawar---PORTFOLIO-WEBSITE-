@@ -41,7 +41,7 @@ function cornea(side:number) {
         float a=atan(p.y,p.x);
         float ridge=sin(49.*a+2.*sin(7.*r+9.*a))*.52+sin(87.*a-4.*r)*.29+sin(21.*a+2.*r)*.19;
         float light=smoothstep(-.3,.91,-p.y-.16*p.x);
-        vec3 iris=mix(vec3(.235,.118,.085),vec3(.697,.355,.138),light);
+        vec3 iris=mix(vec3(.235,.118,.085),vec3(.611,.353,.186),light);
         iris*=1.+.28*ridge*(1.-smoothstep(.07,.33,aa));
         iris+=vec3(.19,.098,.028)*exp(-abs(r-.56)*17.)*(.6+light);
         // Broken amber collarette and a cool outer ring under the cornea.
@@ -59,9 +59,9 @@ function cornea(side:number) {
         vec2 h=p+gaze*3.6+view.xy*.29;
         h.y-=h.x*.27;
         c+=vec3(.095,.128,.196)*oval(h-vec2(.08,.555),vec2(1.13,.48));
-        c+=vec3(1.08,1.,.895)*oval(h-vec2(-.25,.31),vec2(.147,.132));
-        c+=vec3(.73,.81,.96)*oval(h-vec2(.025,.36),vec2(.053,.061));
-        c+=vec3(.67,.42,.18)*oval(h-vec2(.51,-.44),vec2(.075,.109));
+        c+=vec3(.836,.805,.748)*oval(h-vec2(-.25,.31),vec2(.147,.132));
+        c+=vec3(.46,.51,.58)*oval(h-vec2(.025,.36),vec2(.053,.061));
+        c+=vec3(.34,.252,.17)*oval(h-vec2(.51,-.44),vec2(.075,.109));
         gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
       }`
   })
@@ -135,7 +135,7 @@ export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>nu
     const w=.092*pow(sin(PI*u),.32)*(1-.68*smoothstep(u,.47,1))
     const y=arch+w*(v-.4)
     const strength=pow(sin(PI*u),.42)
-    const tone=new T.Color('#211823').lerp(new T.Color('#47292a'),v*.45+.14*sin(98*u))
+    const tone=new T.Color('#231e1c').lerp(new T.Color('#402c22'),v*.45+.14*sin(98*u))
     return [side*x,y,depth(x,y)+.007+strength*(.014+.021*sin(PI*v)),tone]
   },false,side<0)
   const velvet=finish('#ffffff',.84)

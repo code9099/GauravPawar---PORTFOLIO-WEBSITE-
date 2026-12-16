@@ -226,7 +226,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     // keep off-center subjects on the correct focal plane.
     const forward = camera.getWorldDirection(s.v)
     const depth = s.a.subVectors(s.focus,camera.position).dot(forward)
-    const bokeh = inContact ? 2.65 : lerp(2.12,5.15,resume)
+    const bokeh = inContact ? 2.21 : lerp(1.82,4.64,resume)
     const range = inContact ? 1.68 : lerp(1.95,.47,resume)
     if (economy) lens.focus(depth,range,bokeh)
     else if (dof.current) {
@@ -284,7 +284,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     <EffectComposer multisampling={0} stencilBuffer={false} depthBuffer>
       {economy ? <primitive object={lens}/> : <>
         <DepthOfField ref={dof} target={[0,0,0]} height={preset.height} focusRange={1.95} bokehScale={3.2}/>
-        <Bloom mipmapBlur intensity={.345} luminanceThreshold={.84} luminanceSmoothing={.22} />
+        <Bloom mipmapBlur intensity={.064} luminanceThreshold={.97} luminanceSmoothing={.17} />
         <SMAA />
       </>}
     </EffectComposer>
