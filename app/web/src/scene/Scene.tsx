@@ -1,0 +1,321 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { EffectComposer, Bloom, DepthOfField, SMAA } from '@react-three/postprocessing'
+import type { DepthOfFieldEffect } from 'postprocessing'
+import * as T from 'three'
+import Env from './Env'
+import { blinkAt } from './performance'
+import { frameCall } from './contact'
+import { FastLens } from './FastLens'
+import { createRig, release, type Rig } from './rig'
+import { FPS, FRAMES_PER_NODE, frameAt, measureStops, resumeFrames, worksEntry } from '../data/focusPoints'
+
+const { clamp, lerp, smoothstep, degToRad } = T.MathUtils
+// Pin the performance clock for repeatable development stills and blink tests.
+const pose = import.meta.env.DEV ? new URLSearchParams(location.search).get('pose') : null
+const take=import.meta.env.DEV ? new URLSearchParams(location.search).get('call') : null
+const quality = {
+  full: { dpr: 1.5, height: 480, min: .75 },
+  compact: { dpr: 1.25, height: 320, min: .75 },
+}
+
+function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
+  const { size, invalidate, gl, setDpr } = useThree()
+  const compact = size.width <= 820 || matchMedia('(pointer:coarse)').matches
+  const stacked = size.width <= size.height
+  const preset = compact ? quality.compact : quality.full
+  const dof = useRef<DepthOfFieldEffect>(null)
+  const [economy,setEconomy] = useState(false)
+  const lens = useMemo(() => new FastLens(),[])
+  useEffect(() => () => lens.dispose(),[lens])
+  const state = useMemo(() => ({
+    stops: [] as number[], gallery: Infinity, frame: -1, focus: new T.Vector3(), a: new T.Vector3(),
+    b: new T.Vector3(), v: new T.Vector3(), q: new T.Quaternion(), rot: new T.Euler(0,0,0,'YXZ'),
+    mouse: new T.Vector2(), pointer: false, eased: new T.Vector2(), sky: new T.Vector4(),
+    contact:Infinity, call:0, answering:false, inContact:false,
+    gaze:new T.Vector2(), seconds:0, hero:null as HTMLElement|null,
+    samples: 0, elapsed: 0, dpr: 1, previous: 0,
+  }), [])
+
+  useEffect(() => {
+    const canvas = gl.domElement
+    state.hero=document.getElementById('home')
+    const backdrop=document.querySelector<HTMLElement>('.scene-bg')
+    state.dpr = Math.min(devicePixelRatio, preset.dpr)
+    setDpr(state.dpr)
+    const measure = () => {
+      state.stops = measureStops()
+      const gallery = document.querySelector('.wk-gallery')
+      if (gallery) state.gallery = gallery.getBoundingClientRect().top + scrollY
+      const footer=document.getElementById('contact')
+      if(footer && rig.call) state.contact=footer.getBoundingClientRect().top+scrollY
+      invalidate()
+    }
+    const move = (e: PointerEvent) => {
+      if (compact || e.pointerType === 'touch' || (scrollY >= state.gallery + innerWidth && !state.inContact)) return
+      state.pointer = true
+      state.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)
+      invalidate()
+    }
+    const reset = () => {
+      state.pointer = false
+      state.mouse.set(0,0)
+      invalidate()
+    }
+    const scroll = () => {
+      // Reveal the crown at the moving gallery edge instead of uncovering
+      // a strip of the jacket first. Reset the compositor layer at rest.
+      if(backdrop && (state.inContact || scrollY>state.contact-innerHeight)) {
+        const y=state.contact-scrollY
+        backdrop.style.transform=y>0 && y<innerHeight ? 'translateY('+y+'px)' : ''
+      }
+      invalidate()
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(document.body)
+    measure()
+    reset()
+    // Demand rendering for input. Give the visible animated portrait a
+    // lower resting cadence, suspended behind the gallery and case studies.
+    const timer = rig.animate && pose===null ? window.setInterval(()=>{
+      if (!state.previous && !document.hidden && (scrollY < state.gallery+innerWidth || state.inContact) &&
+          !document.querySelector('dialog[open]')) invalidate()
+    },1000/(compact ? 20 : 25)) : undefined
+    window.addEventListener('scroll',scroll,{passive:true})
+    window.addEventListener('resize',measure)
+    window.addEventListener('pointermove',move)
+    window.addEventListener('blur',reset)
+    document.documentElement.addEventListener('pointerleave',reset)
+    canvas.addEventListener('webglcontextlost',fail)
+    return () => {
+      clearInterval(timer)
+      backdrop?.style.removeProperty('transform')
+      state.hero?.style.removeProperty('opacity')
+      observer.disconnect()
+      window.removeEventListener('scroll',scroll)
+      window.removeEventListener('resize',measure)
+      window.removeEventListener('pointermove',move)
+      window.removeEventListener('blur',reset)
+      document.documentElement.removeEventListener('pointerleave',reset)
+      canvas.removeEventListener('webglcontextlost',fail)
+    }
+  },[compact,fail,gl,invalidate,preset,rig,setDpr,state])
+
+  // Measure display delivery during the opening pose. Measuring useFrame's
+  // delta here would mistake the intentional 20–25 Hz idle schedule for lag.
+  // Load the single-pass lens before the first scroll on a constrained GPU.
+  useEffect(()=>{
+    if (economy || !rig.animate || pose!==null) return
+    let request=0, start=0, samples=0
+    const probe=(timestamp:number)=>{
+      if (!gl.domElement.dataset.ready || document.hidden) {
+        start=0
+        samples=0
+      } else if (!start) {
+        start=timestamp
+      } else if (++samples===16 || timestamp-start>540) {
+        if (1000*samples/(timestamp-start)<43) {
+          gl.domElement.dataset.quality='economy'
+          setEconomy(true)
+          if (gl.domElement.width*gl.domElement.height>1100000) {
+            state.dpr=Math.max(preset.min,state.dpr*.83)
+            setDpr(state.dpr)
+          }
+          invalidate()
+        }
+        return
+      }
+      request=requestAnimationFrame(probe)
+    }
+    request=requestAnimationFrame(probe)
+    return ()=>cancelAnimationFrame(request)
+  },[economy,gl,invalidate,preset,rig,setDpr,state])
+
+  // MIT scroll mixer, world-camera copy, focus and gaze adapted for demand rendering.
+  useFrame(({ camera }, delta) => {
+    if (!(camera instanceof T.PerspectiveCamera)) return
+    const s = state
+    const dt = clamp(delta, .001, .08)
+    s.seconds = pose===null ? s.seconds+dt : Number(pose)
+    const target = frameAt(scrollY, s.stops, s.gallery, rig.total)
+    const gap = target - s.frame
+    const tail = smoothstep(s.frame, resumeFrames, worksEntry)
+    const returning=target<1 && s.frame>1
+    const ease = 1 - Math.exp(-(4.9 + tail * 14 + (returning?4:0)) * dt)
+    if (s.frame < 0 || Math.abs(gap) < .035) s.frame = target
+    else s.frame += clamp(gap * ease,-dt * (returning?385:245),dt * 245)
+    const frame = s.frame
+    // A Home key or a fast scrollbar jump can beat the camera back to the
+    // hero. Reveal the type only once the head clears the title column.
+    if(s.hero) {
+      const opacity=String(1-smoothstep(frame,5,18))
+      if(s.hero.style.opacity!==opacity) s.hero.style.opacity=opacity
+    }
+    // Hysteresis keeps a small wheel reversal from interrupting the take.
+    // Time is independent of scroll speed, so End and anchor jumps still play it.
+    const revealed=clamp(1+(scrollY-s.contact)/innerHeight,0,1)
+    const inContact=revealed>0
+    const cut=inContact!==s.inContact
+    if(cut) {
+      s.inContact=inContact
+      s.mouse.set(0,0)
+      s.pointer=false
+      if(inContact) gl.domElement.dataset.call='enter'
+      else delete gl.domElement.dataset.call
+    }
+    if(revealed>.61) s.answering=true
+    if(revealed<.39) s.answering=false
+    const previousCall=s.call
+    const step=dt/(rig.call?.getClip().duration??2)
+    s.call=!inContact?0:take!==null?clamp(Number(take),0,1):
+      clamp(s.call+(s.answering?step:-1.5*step),0,1)
+    const playing=inContact && take===null && s.call!==Number(s.answering)
+    if(inContact) {
+      const status=s.call===1?'hold':s.call===0?'enter':s.answering?'lift':'lower'
+      if(gl.domElement.dataset.call!==status) gl.domElement.dataset.call=status
+    }
+    for (const act of rig.actions) act.time = act===rig.call ? s.call*act.getClip().duration
+      : Math.min(frame / FPS, act.getClip().duration)
+    rig.mixer.update(0)
+    rig.contact?.update(inContact,s.call)
+
+    const index = frame / FRAMES_PER_NODE
+    const i = Math.min(Math.floor(index),rig.points.length - 2)
+    rig.points[i].getWorldPosition(s.a)
+    rig.points[i+1].getWorldPosition(s.b)
+    s.focus.lerpVectors(s.a,s.b,clamp(index-i,0,1))
+    if (rig.original && frame > worksEntry) {
+      rig.points[0].getWorldPosition(s.a)
+      s.focus.lerp(s.a, (frame-worksEntry) / (rig.total-worksEntry))
+    }
+    rig.camera.getWorldPosition(camera.position)
+    rig.camera.getWorldQuaternion(camera.quaternion)
+    if (camera.fov !== rig.camera.fov) {
+      camera.fov = rig.camera.fov
+      camera.updateProjectionMatrix()
+    }
+
+    const resume = smoothstep(frame,0,FRAMES_PER_NODE) * (1 - smoothstep(frame,resumeFrames,worksEntry))
+    const gallery = smoothstep(frame,resumeFrames,worksEntry)
+    s.gaze.lerp(s.mouse,1-Math.exp(-19*dt))
+    s.eased.lerp(s.mouse,1-Math.exp(-4.6*dt))
+    const angle = degToRad(4)
+    const hero = 1-resume-gallery
+    const turn = stacked && rig.original ? degToRad(-6)*hero : 0
+    s.q.setFromEuler(s.rot.set(-s.eased.y*angle,turn-s.eased.x*angle,0))
+    camera.position.sub(s.focus).applyQuaternion(s.q)
+    const pullback = !rig.original ? Math.max(1,.525 / camera.aspect,compact ? 1.065 : 1)
+      : stacked ? Math.max(.615 / camera.aspect, 1.49*hero + 1.12*resume + 1.39*gallery) : Math.max(1,1.19/camera.aspect)
+    camera.position.multiplyScalar(pullback).add(s.focus)
+    camera.quaternion.premultiply(s.q)
+    if (rig.original) {
+      const span = 2 * camera.position.distanceTo(s.focus) * Math.tan(degToRad(camera.fov/2))
+      const flight=index>1 && index<2 ? Math.sin(index*Math.PI)**2 : 0
+      const offset = stacked ? .023 * hero - .06 * resume + flight*.235 : -.18 * hero + .245 * resume + .196 * gallery
+      camera.translateX(span * camera.aspect * offset)
+      if (stacked) {
+        const low = size.height < 700 ? .18 : .126
+        camera.translateY(span * (resume * low - .097 * hero - .077 * gallery - .19*flight))
+      }
+    } else if (compact) camera.translateX(-camera.position.distanceTo(s.focus) * .12 * resume)
+    if(inContact) frameCall(camera,s.focus,s.call,stacked,s.eased)
+    camera.updateMatrixWorld()
+    s.sky.set(inContact?5:index,s.eased.x,s.eased.y,inContact?1+s.call:0)
+
+    // The compositor measures radial distance. Project onto the optical axis to
+    // keep off-center subjects on the correct focal plane.
+    const forward = camera.getWorldDirection(s.v)
+    const depth = s.a.subVectors(s.focus,camera.position).dot(forward)
+    const bokeh = inContact ? 2.65 : lerp(2.12,5.15,resume)
+    const range = inContact ? 1.68 : lerp(1.95,.47,resume)
+    if (economy) lens.focus(depth,range,bokeh)
+    else if (dof.current) {
+      dof.current.target?.copy(camera.position).addScaledVector(forward,depth)
+      dof.current.bokehScale = bokeh
+      dof.current.cocMaterial.focusRange = range
+    }
+    let settling = playing || s.eased.distanceToSquared(s.mouse) > .000001 || s.frame !== target
+    for (const eye of rig.eyes) {
+      eye.obj.getWorldPosition(s.v).project(camera)
+      const rest = rig.animate ? clamp(camera.rotation.y * .127,-.093,.093) : 0
+      const follow=s.pointer && (!inContact || s.call>.68)
+      const yaw = follow ? rest+.236*Math.tanh((s.gaze.x-s.v.x)*1.12) : rest
+      const pitch = follow ? .152*Math.tanh((s.v.y-s.gaze.y)*1.34) : 0
+      s.q.setFromEuler(s.rot.set(pitch,yaw,0)).multiply(eye.base)
+      if (!gl.domElement.dataset.ready) eye.obj.quaternion.copy(s.q)
+      else eye.obj.quaternion.slerp(s.q, 1 - Math.exp(-14*dt))
+      if (eye.obj.quaternion.angleTo(s.q) > .0025) settling = true
+    }
+    if (rig.animate?.(s.seconds,dt,frame,s.eased,s.pointer,s.call) || cut || s.call!==previousCall)
+      gl.shadowMap.needsUpdate=true
+
+    // Only count continuous motion. An idle tab is not a slow GPU.
+    if (s.previous && delta < .35 && pose===null) {
+      s.samples++
+      s.elapsed += delta
+      if (s.samples >= (economy ? 17 : 9)) {
+        const fps = s.samples / s.elapsed
+        if (!economy && fps < 43) {
+          setEconomy(true)
+          gl.domElement.dataset.quality = 'economy'
+        }
+        const next = clamp(s.dpr + (fps < 43 ? -.25 : fps > 58 && !economy ? .1 : 0),
+          preset.min, Math.min(devicePixelRatio,preset.dpr))
+        if (next !== s.dpr) setDpr(s.dpr = next)
+        s.samples = s.elapsed = 0
+      }
+    }
+    s.previous = Number(settling)
+    const blinking=rig.animate && pose===null && (blinkAt(s.seconds+.078)>0 || blinkAt(s.seconds)>0)
+    if (settling || blinking) invalidate()
+    const settled = s.frame===target ? String(Math.round(frame)) : ''
+    if(gl.domElement.dataset.frame!==settled) gl.domElement.dataset.frame=settled
+    if (!gl.domElement.dataset.ready) {
+      if(!rig.call) gl.domElement.dataset.noCall='true'
+      gl.domElement.dataset.ready = 'true'
+      gl.shadowMap.autoUpdate = !rig.original
+      gl.shadowMap.needsUpdate = true
+      invalidate()
+    }
+  })
+  return <>
+    <Env compact={compact} stacked={stacked} sky={state.sky}/>
+    <primitive object={rig.scene}/>
+    <EffectComposer multisampling={0} stencilBuffer={false} depthBuffer>
+      {economy ? <primitive object={lens}/> : <>
+        <DepthOfField ref={dof} target={[0,0,0]} height={preset.height} focusRange={1.95} bokehScale={3.2}/>
+        <Bloom mipmapBlur intensity={.345} luminanceThreshold={.84} luminanceSmoothing={.22} />
+        <SMAA />
+      </>}
+    </EffectComposer>
+  </>
+}
+
+export default function Scene({ fail }: {fail: () => void}) {
+  const [rig,setRig] = useState<Rig>()
+  useEffect(() => {
+    let current: Rig | undefined, disposed = false
+    createRig().then(result => {
+      if (disposed) return release(result.scene)
+      current = result
+      setRig(result)
+    }).catch(err => {
+      if (import.meta.env.DEV) console.warn(err)
+      fail()
+    })
+    return () => {
+      disposed = true
+      if (current) {
+        current.mixer.stopAllAction()
+        current.mixer.uncacheRoot(current.scene)
+        release(current.scene)
+      }
+    }
+  },[fail])
+  if (!rig) return null
+  return <Canvas frameloop="demand" shadows={{type:T.PCFShadowMap}} dpr={[.75,1.5]}
+    camera={{position:[0,0,13],fov:23,near:.1,far:160}}
+    gl={{ antialias:false,stencil:false,depth:true,alpha:false,toneMapping:T.ACESFilmicToneMapping }}>
+    <Stage rig={rig} fail={fail}/>
+  </Canvas>
+}

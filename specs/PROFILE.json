@@ -1,0 +1,15 @@
+{
+  "name": "Gaurav Pawar",
+  "headline": "AI Engineer & Software Developer",
+  "introDraft": "I build AI-powered products and full-stack systems, from intelligent customer experiences to real-world automation.",
+  "education": {"degree":"B.Tech in Artificial Intelligence & Machine Learning","institution":"VIPS-TC, GGSIPU","status":"Final year — verify before publishing"},
+  "experience": [{"organization":"Dr. D. Y. Patil Online, Pune","role":"AI transformation internship — confirm official title","description":"AI-assisted marketing workflows, landing page automation research and CRM data integration. Verify current scope and confidentiality before publishing."}],
+  "projects": [
+    {"slug":"anytimellm","title":"AnytimeLLM","url":"https://www.anytimellm.in/","description":"Multi-tenant AI customer service platform with retrieval and messaging workflows. Verify implemented features."},
+    {"slug":"zariya","title":"Zariya","url":"https://zariya.scootyloot.com/","repository":"https://github.com/code9099/ZARIYA-Team","description":"Voice-first artisan marketplace designed to support multilingual discovery."},
+    {"slug":"janconnect","title":"JanConnect","repository":"https://github.com/code9099/janconnect","description":"Citizen issue reporting and tracking platform."}
+  ],
+  "achievementsDraft":["BHASHINI LEAP Top-15 — confirm wording and evidence","Creative or literary leadership — confirm current title"],
+  "links":{"github":"https://github.com/code9099","linkedin":"https://www.linkedin.com/in/gaurav-pawar-aa8a93276","resume":null,"email":null},
+  "publicationRule":"All draft details and links require owner verification; omit unresolved claims and missing links rather than rendering placeholders publicly. No private employer data or fabricated metrics."
+}

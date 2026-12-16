@@ -1,0 +1,9 @@
+import { profile } from './profile'
+import { getWorkDoc } from './workDocs'
+
+export const projects = profile.projects.map(project => {
+  const doc = getWorkDoc(project.slug)
+  if (!doc?.body || !doc.tags || !doc.banner) throw new Error('Missing case study ' + project.slug)
+  return { ...project, tags:doc.tags, body:doc.body, cover: import.meta.env.BASE_URL + doc.banner }
+})
+export type Work = typeof projects[number]

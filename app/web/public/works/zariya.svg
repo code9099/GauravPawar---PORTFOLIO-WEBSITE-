@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#952236"/><stop offset="1" stop-color="#460922"/></linearGradient>
+<linearGradient id="pot" x2="1" y2=".25"><stop stop-color="#ffdb76"/><stop offset=".36" stop-color="#f6953a"/><stop offset=".75" stop-color="#d84c24"/><stop offset="1" stop-color="#731a23"/></linearGradient>
+<pattern id="stitch" width="6" height="5" patternUnits="userSpaceOnUse"><path stroke="#400a25" stroke-width=".85" d="M0 0H6M0 3H4"/></pattern>
+<path id="vase" d="M414 149Q470 237 398 281C323 323 338 424 414 466Q500 486 586 466C662 424 677 323 602 281Q530 237 586 149Z"/>
+<clipPath id="clip"><use href="#vase"/></clipPath>
+<path id="wave" d="M-50 260Q170 36 436 259T1050 230" stroke-width="1.8" fill="none"/>
+<g id="loom"><use href="#wave" y="0"/><use href="#wave" y="6"/><use href="#wave" y="12"/><use href="#wave" y="18"/><use href="#wave" y="24"/><use href="#wave" y="30"/><use href="#wave" y="36"/><use href="#wave" y="42"/><use href="#wave" y="48"/><use href="#wave" y="54"/><use href="#wave" y="60"/><use href="#wave" y="66"/><use href="#wave" y="72"/><use href="#wave" y="78"/><use href="#wave" y="84"/><use href="#wave" y="90"/><use href="#wave" y="96"/><use href="#wave" y="102"/></g>
+<g id="leaf"><path d="M500 353Q419 256 500 187Q581 256 500 353Z" fill="#ffe288"/><path d="M500 350V211" stroke="#ae281b" stroke-width="4"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1000V560H0Z"/>
+<circle cx="500" cy="249" r="193" fill="#ffb03a"/>
+<circle cx="500" cy="249" r="204" fill="none" stroke="#ffcf7b"/>
+<use href="#loom" stroke="#ff8469"/>
+<use href="#loom" transform="translate(1000 -16) scale(-1 1)" stroke="#ffd378"/>
+<ellipse cx="497" cy="469" rx="171" ry="16" fill="#32081b" opacity=".66"/>
+<use href="#vase" fill="url(#pot)"/>
+<g clip-path="url(#clip)">
+<path d="M367 206Q500 250 633 206M319 407Q500 470 681 407" fill="none" stroke="#731631" stroke-width="31"/>
+<g transform="translate(0 53) scale(1 .86)"><use href="#leaf" transform="rotate(-80 500 363)"/><use href="#leaf" transform="rotate(-40 500 363)"/><use href="#leaf" transform="rotate(0 500 363)"/><use href="#leaf" transform="rotate(40 500 363)"/><use href="#leaf" transform="rotate(80 500 363)"/></g>
+<path d="M367 209Q500 253 633 209M319 403Q500 466 681 403" fill="none" stroke="#ffcf6b" stroke-width="7" stroke-dasharray="3 7"/></g>
+<ellipse cx="500" cy="149" rx="89" ry="16" fill="#57102c" stroke="#ffe58f" stroke-width="6"/>
+<path fill="url(#stitch)" opacity=".42" d="M0 0H1000V560H0Z"/>
+</svg>

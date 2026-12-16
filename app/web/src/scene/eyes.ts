@@ -1,0 +1,152 @@
+import * as T from 'three'
+import { finish, part, surface } from './sculpt'
+
+const { lerp, smoothstep, clamp } = T.MathUtils
+const { abs, pow, sin, PI } = Math
+
+// The eye surface shrinks into the lash line during a blink. Project the iris
+// in head space after morphing so it stays round, even through a half blink.
+function cornea(side:number) {
+  return new T.ShaderMaterial({
+    uniforms:{
+      gaze:{value:new T.Vector2()}, center:{value:side*.346}
+    },
+    vertexShader:`
+      #include <common>
+      #include <morphtarget_pars_vertex>
+      uniform float center;
+      varying vec2 eye, aperture;
+      varying vec3 view;
+      void main(){
+        #include <begin_vertex>
+        #include <morphtarget_vertex>
+        eye=transformed.xy-vec2(center,.001);
+        aperture=uv;
+        view=normalize(cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
+      }`,
+    fragmentShader:`
+      uniform vec2 gaze;
+      varying vec2 eye, aperture;
+      varying vec3 view;
+      float oval(vec2 p,vec2 size) {
+        float d=length(p/size);
+        return 1.-smoothstep(.65,1.2,d);
+      }
+      void main(){
+        vec2 p=(eye-gaze)/.096;
+        p.x *= 1.+abs(gaze.x)*.85;
+        float r=length(p);
+        float aa=max(fwidth(r)*.65,.012);
+        float a=atan(p.y,p.x);
+        float ridge=sin(49.*a+2.*sin(7.*r+9.*a))*.52+sin(87.*a-4.*r)*.29+sin(21.*a+2.*r)*.19;
+        float light=smoothstep(-.3,.91,-p.y-.16*p.x);
+        vec3 iris=mix(vec3(.235,.118,.085),vec3(.697,.355,.138),light);
+        iris*=1.+.28*ridge*(1.-smoothstep(.07,.33,aa));
+        iris+=vec3(.19,.098,.028)*exp(-abs(r-.56)*17.)*(.6+light);
+        // Broken amber collarette and a cool outer ring under the cornea.
+        float ring=.622+.032*ridge+.018*sin(a*13.);
+        iris+=vec3(.14,.094,.04)*light*(1.-smoothstep(.012,.08+aa,abs(r-ring)));
+        iris=mix(iris,vec3(.087,.05,.083),smoothstep(.805,.956,r));
+        iris=mix(vec3(.052,.033,.057),iris,smoothstep(.46-aa,.46+aa,r));
+        float x=abs(aperture.x*2.-1.);
+        vec3 sclera=mix(vec3(.906,.846,.774),vec3(.68,.37,.294),x*x*x);
+        vec3 c=mix(iris,sclera,smoothstep(.98-aa,.98+aa,r));
+        c*=.99-.42*pow(aperture.y,3.)-.14*x*x;
+        c+=vec3(.17,.14,.114)*(1.-smoothstep(.0,.07,aperture.y))*(1.-x*x);
+        // Two reflected softboxes and a warm bounce. Their parallax is
+        // independent of the painted iris, with a quieter secondary glint.
+        vec2 h=p+gaze*3.6+view.xy*.29;
+        h.y-=h.x*.27;
+        c+=vec3(.095,.128,.196)*oval(h-vec2(.08,.555),vec2(1.13,.48));
+        c+=vec3(1.08,1.,.895)*oval(h-vec2(-.25,.31),vec2(.147,.132));
+        c+=vec3(.73,.81,.96)*oval(h-vec2(.025,.36),vec2(.053,.061));
+        c+=vec3(.67,.42,.18)*oval(h-vec2(.51,-.44),vec2(.075,.109));
+        gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+      }`
+  })
+}
+
+export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>number) {
+  const pivot=new T.Group()
+  pivot.name=side===1?'eye_right':'eye_left'
+  pivot.position.set(.346*side,.002,.816)
+  head.add(pivot)
+  const shell=cornea(side)
+  const moving:T.Mesh[]=[]
+  function paired(mat:T.Material, build:(closed:boolean)=>T.BufferGeometry) {
+    const open=build(false), shut=build(true)
+    open.morphAttributes.position=[shut.attributes.position]
+    open.morphAttributes.normal=[shut.attributes.normal]
+    const mesh=part(head,open,mat)
+    mesh.castShadow=false
+    moving.push(mesh)
+    shut.dispose()
+  }
+  // Canthi stay anchored. Most of the travel comes from the upper lid.
+  function section(u:number,closed:boolean) {
+    const t=2*u-1, arc=pow(Math.max(0,1-pow(abs(t),1.82)),.89)
+    const x=.346+.211*t
+    const center=.023*t-.009
+    const top=center+(.081+side*.002)*arc*(1-.25*t)
+    const bottom=center-.059*arc*(1+.28*t)
+    const seam=lerp(bottom,top,.185)
+    return {x,arc,top:closed?seam:top,bottom:closed?seam:bottom}
+  }
+  paired(shell,closed=>surface(36,10,(u,v)=>{
+    const {x,arc,top,bottom}=section(u,closed)
+    const y=lerp(bottom,top,v)
+    return [side*x,y,depth(x,y)+.009+arc*(.028+.01*v+(closed?.009:.022*sin(PI*v)))]
+  },false,side<0))
+  for(const upper of [true,false]) {
+    const lid=finish('#ffffff',.75)
+    lid.vertexColors=true
+    const edge=finish(upper?'#30181c':'#914933',.69)
+    paired(lid,closed=>surface(36,7,(u,v)=>{
+      const {x,arc,top,bottom}=section(u,closed)
+      const natural=section(u,false)
+      const margin=upper?natural.top+.087*arc:natural.bottom-.057*arc
+      const y=lerp(upper?top:bottom,margin,v)
+      // Ease the bottom edge tangentially into the cheek instead of leaving a shelf.
+      const roll=upper ? 1-v : (1-v)*(1-v)*(1+1.55*v)
+      const z=depth(x,y)+.002+(.009+arc*(closed?.05:upper?.041:.03))*roll+(upper?.014:0)*arc*sin(v*PI)
+      const tone=new T.Color(upper?'#984932':'#db9066').lerp(new T.Color('#bc704c'),v)
+      tone.multiplyScalar(1+(upper?.18:.22)*sin(v*PI))
+      return [side*x,y,z,tone]
+    },false,(side<0)===upper))
+    // Tapered lash margins follow both morphs exactly, including the tips.
+    paired(edge,closed=>surface(42,3,(u,v)=>{
+      const {x,arc,top,bottom}=section(u,closed)
+      const y=(upper?top:bottom)+(v-.39)*arc*(upper?.021:.008)*(1+.46*u)
+      const z=depth(x,y)+.014+arc*(closed?.055:upper?.047:.034)+.002*sin(v*PI)
+      return [side*x,y,z]
+    },false,side<0))
+  }
+  const crease=finish('#843c2d',.82)
+  paired(crease,closed=>surface(32,2,(u,v)=>{
+    const {x,arc,top}=section(.042+.94*u,false)
+    const y=top+arc*((closed?.055:.048)+v*.008)
+    return [side*x,y,depth(x,y)+(closed?.004:.009)+arc*(closed?.027:.033)]
+  },false,side<0))
+
+  const brow=surface(40,7,(u,v)=>{
+    const x=.128+.538*u
+    const arch=.203+.046*smoothstep(u,0,.6)+.046*sin(u*PI)-.051*smoothstep(u,.66,1)+side*.009
+    const w=.092*pow(sin(PI*u),.32)*(1-.68*smoothstep(u,.47,1))
+    const y=arch+w*(v-.4)
+    const strength=pow(sin(PI*u),.42)
+    const tone=new T.Color('#211823').lerp(new T.Color('#47292a'),v*.45+.14*sin(98*u))
+    return [side*x,y,depth(x,y)+.007+strength*(.014+.021*sin(PI*v)),tone]
+  },false,side<0)
+  const velvet=finish('#ffffff',.84)
+  velvet.vertexColors=true
+  const browMesh=part(head,brow,velvet)
+  browMesh.castShadow=false
+  return (blink:number,interest:number,driftX:number,driftY:number) => {
+    const yaw=pivot.rotation.y, pitch=pivot.rotation.x
+    const closure=lerp(clamp(.049+pitch*.68-interest*.033,0,.19),1,blink)
+    for(const mesh of moving) mesh.morphTargetInfluences![0]=closure
+    shell.uniforms.gaze.value.set(yaw*.213+driftX,-pitch*.125+driftY)
+    browMesh.position.y=(side===1?.024:.012)*interest-.009*blink-.04*pitch
+  }
+}
