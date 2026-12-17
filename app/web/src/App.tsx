@@ -31,7 +31,10 @@ function Chapters(){
   const [open,toggle]=useState(false)
   const trigger=useRef<HTMLButtonElement>(null)
   useEffect(()=>{
-    const update=()=>show(scrollY>innerHeight*.58)
+    const update=()=>{
+      show(scrollY>innerHeight*.58)
+      if(scrollY<=innerHeight*.58)toggle(false)
+    }
     update()
     window.addEventListener('scroll',update,{passive:true})
     return ()=>window.removeEventListener('scroll',update)
@@ -113,6 +116,7 @@ function Address() {
       await navigator.clipboard.writeText(profile.email)
       setStatus('Copied')
     } catch {
+      if(!link.current)return
       const range=document.createRange()
       range.selectNodeContents(link.current!)
       const selection=window.getSelection()
@@ -144,6 +148,7 @@ function Contact() {
     <motion.div className="invitation" style={still?{}:{y:rise,opacity}}>
       <motion.div className="beacon" aria-hidden style={still?{}:{rotate:turn}}><Pencil/></motion.div>
       <h2>Oh hey, <em>it’s you.</em></h2>
+      <p>Good ideas usually start with a conversation.</p>
       <Address/>
       <Socials/>
     </motion.div>

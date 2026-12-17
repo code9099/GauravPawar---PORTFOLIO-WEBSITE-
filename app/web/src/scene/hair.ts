@@ -1,3 +1,4 @@
+import { tracing,plateShader } from './proofLayer'
 import { v2 } from './facial'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -13,29 +14,29 @@ export function hair(head:T.Group) {
   // Flex is quadratic along a lock. Roots stay fixed, lighter tips move
   // farther and the phase travels down each guide with a small delay.
   const material=new T.ShaderMaterial({
-    uniforms:{wind:{value:wind}},
+    uniforms:{inkPass:tracing,wind:{value:wind}},
     vertexShader:`
       attribute vec4 guide;
       uniform vec3 wind;
-      varying vec2 comb;
+      varying vec2 comb; varying float localX;
       varying vec3 N, T, V;
       void main(){
         vec3 p=position;
         float t=uv.y, phase=guide.w;
         float wave=1.94*wind.x+phase-2.2*t;
         float flex=t*t*smoothstep(.08,1.,p.y+.23);
-        p.x+=flex*(.023*sin(wave)+.021*sin(.81*wind.x-t)+wind.y);
-        p.y+=flex*(.021*cos(wave)+.011*sin(2.67*wind.x+phase)+wind.z);
-        p.z+=flex*.033*sin(wave*.82);
+        p.x+=flex*(.004*sin(wave)+wind.y*(1.+.38*sin(phase)));
+        p.y+=flex*(.004*cos(wave)+wind.z-.23*wind.y*cos(phase));
+        p.z+=flex*(.35*wind.y+.31*wind.z);
         vec4 mv=modelViewMatrix*vec4(p,1.);
-        comb=uv;
+        comb=uv;localX=p.x;
         N=normalMatrix*normal;
         T=normalMatrix*guide.xyz;
         V=-mv.xyz;
         gl_Position=projectionMatrix*mv;
       }`,
-    fragmentShader:`
-      varying vec2 comb;
+    fragmentShader:plateShader+`
+      varying vec2 comb; varying float localX;
       varying vec3 N, T, V;
       float sheen(vec3 tangent, vec3 halfway, float falloff) {
         float along=dot(tangent,normalize(halfway));
@@ -49,22 +50,23 @@ export function hair(head:T.Group) {
         float fine=1.-smoothstep(.004,.019,footprint);
         float stripe=.43*sin(u*37.)+.31*cos(u*94.)+
           fine*(.32*sin(u*211.+comb.y*2.)+.21*sin(u*455.));
-        float strand=1.+stripe*.54;
+        float strand=1.+stripe*.38;
         float expose=smoothstep(.01,.42,comb.y);
         float rim=pow(1.-max(0.,dot(view,n)),2.8);
         vec3 light=normalize(vec3(-.62,.88,.25));
         vec3 back=normalize(vec3(.78,.62,-.44));
         float key=max(0.,dot(n,light)), warm=max(0.,dot(n,back));
-        vec3 cool=vec3(.42,.52,.57), sun=vec3(.75,.68,.59);
+        vec3 cool=vec3(.35,.43,.65), sun=vec3(.98,.74,.59);
         float soft=sheen(tangent+.14*n,view+light,13.);
-        float sharp=sheen(tangent-.24*n,view+back,46.);
+        float sharp=sheen(tangent-.24*n,view+back,53.+15.*sin(7.*u));
         vec3 c=vec3(.015,.011,.009)+vec3(.009,.008,.007)*n.y;
         c+=cool*key*(.079*soft+.021)+sun*warm*(.088*sharp+.059);
         c+=vec3(.034,.03,.025)*max(n.z,0.)*sheen(tangent+.21*n,view+light,31.);
         float silk=sheen(tangent+.07*stripe*n,view+light,87.);
         c+=vec3(.031,.033,.039)*silk*key*(.65+.35*stripe);
-        c*=strand*(.37+.63*expose);
+        c*=strand*(.26+.74*expose);
         c+=rim*(sun*warm*.19+cool*key*.16);
+        c=traceSurface(c,comb,vec2(4.,7.),.5+localX*.4,clamp(n.z,0.,1.));
         gl_FragColor=vec4(max(c,vec3(.002)),1.);
       }`
   })

@@ -1,3 +1,4 @@
+import { plate } from './proofLayer'
 import { v2 } from './facial'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -56,6 +57,7 @@ function jacket(root:T.Group) {
   const neck = finish('#9a553a'), knit=finish('#16232b',.85)
   const coat='#ffce48'
   const wool=finish(coat,.93),lapel=finish(coat,.9),edge=finish(coat,.89)
+  plate(wool,false);plate(lapel,false)
   wool.map=lapel.map=twill()
   form(root,neck,[[.654,-2.035,.51],[v2?.539:.502,-1.606,.48],[v2?.483:.461,-1.25,.463],[.496,-.815,.516]],-.05)
   form(root,knit,[[1.85,-4.3,.886],[1.566,-2.615,.781],[1.097,-2.112,.65],[.596,-1.884,.552],

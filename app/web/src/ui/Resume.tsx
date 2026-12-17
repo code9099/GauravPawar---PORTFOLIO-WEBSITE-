@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect,useState } from 'react'
 import { motion } from 'framer-motion'
 import { measureStops, timeline } from '../data/focusPoints'
 import { useStore } from '../store'
 
 export default function Resume() {
+  const [plate,setPlate]=useState(false)
+  useEffect(()=>{window.dispatchEvent(new Event('portrait-layer'))},[plate])
   const active = useStore(s => s.active)
   const still = useStore(s => s.still)
   useEffect(() => {
@@ -58,6 +60,14 @@ export default function Resume() {
             <a href={'#'+entry.id} className="label">0{i+1} &nbsp; / &nbsp; {entry.label}</a>
             <h3>{entry.heading}</h3>
             <p>{entry.body}</p>
+            {i<2&&<div className="process">
+              <button type="button" className="reveal" aria-pressed={plate} onClick={()=>setPlate(v=>!v)}>
+                <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 8L12 3L22 8L12 13ZM2 12L12 17L22 12M2 16L12 21L22 16"/></svg>
+                {plate?'Restore ink':i?'Trace the fabric':'Reveal the build'}
+              </button>
+              {plate&&<span role="status">{i?'The lines follow the cut of the jacket panels.':'Watch the surface move with my cheeks and jaw.'}</span>}
+            </div>}
+            {i===2&&<a href="#work/anytimellm" className="decision">When should AI hand off to a person? ↗</a>}
           </motion.div>
         </div>
       </li>)}

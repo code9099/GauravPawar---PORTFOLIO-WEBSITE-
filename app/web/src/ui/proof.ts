@@ -1,6 +1,6 @@
 import { signature } from '../signature'
 
-export type Shoot={index:number,expose:(canvas:HTMLCanvasElement)=>void}
+export type Shoot={index:number,cancel:()=>void,expose:(canvas:HTMLCanvasElement)=>void}
 const inks=[
   ['#141953','#233fc8','#ff562d','#ffcc39'],
   ['#182d2d','#006454','#ff6526','#ffcdb8'],
@@ -18,16 +18,20 @@ export async function proof(index:number,live:boolean){
   const stock='#fff2d6'
   ctx.fillStyle=stock
   ctx.fillRect(0,0,1080,1320)
-  const loaded=await new Promise<boolean>(resolve=>{
+  const loaded=await new Promise<boolean>((resolve,reject)=>{
     if(!live || !document.querySelector('canvas[data-ready]')) return resolve(false)
     const timeout=setTimeout(()=>resolve(false),3000)
+    const cancel=()=>{
+      clearTimeout(timeout)
+      reject(new DOMException('Left portrait','AbortError'))
+    }
     const expose=(canvas:HTMLCanvasElement)=>{
       clearTimeout(timeout)
       const side=Math.min(canvas.width,canvas.height)
       ctx.drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,45,156,990,990)
       resolve(true)
     }
-    window.dispatchEvent(new CustomEvent<Shoot>('portrait-print',{detail:{index,expose}}))
+    window.dispatchEvent(new CustomEvent<Shoot>('portrait-print',{detail:{index,expose,cancel}}))
   })
   if(!loaded){
     const img=new Image()

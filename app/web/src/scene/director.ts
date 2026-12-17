@@ -22,7 +22,7 @@ export function director(){
       wink+=dt;elapsed+=dt;home+=dt
       if(contact||frame>16){
         wink=2
-        if(shoot){shoot=undefined;elapsed=2}
+        if(shoot){shoot.cancel();shoot=undefined;elapsed=2}
         away=true
       }else if(away && frame<3){
         home=0;away=false

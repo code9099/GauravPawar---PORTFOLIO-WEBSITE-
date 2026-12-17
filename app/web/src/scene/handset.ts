@@ -6,7 +6,7 @@ import { monogram } from './embroidery'
 import type { V3 } from '../data/focusPoints'
 
 const {sin,cos,PI}=Math
-const {lerp}=T.MathUtils
+const {lerp,smoothstep,clamp}=T.MathUtils
 
 // The rear faces local +Z. All grip geometry is authored against the
 // physical edge of the case so it stays in contact through the wrist turn.
@@ -139,19 +139,24 @@ function grip(hand:T.Bone) {
   const thumb=bones[bones.length-1]
   return (time:number)=>{
     fingers.forEach(({base,tip},i)=>{
-      const open=1-T.MathUtils.smoothstep(time,.21+.009*i,.323+.009*i)
+      const lead=[.278,.297,.314,.327][i]
+      const open=1-smoothstep(time,lead,lead+.063)
+      const pressure=smoothstep(time,.386,.457)*(1-smoothstep(time,.48,.62))
+      const rest=smoothstep(time,.71,.749)*(1-smoothstep(time,.759,.8))
       base.rotation.y=open*(.54-i*.048)
       base.rotation.z=(i-1.5)*open*.092
-      tip.rotation.y=.29*open
+      tip.rotation.y=.29*open-.016*pressure-.013*rest
+      tip.rotation.z=.064*open*(i-1)
     })
-    thumb.rotation.y=-.47*(1-T.MathUtils.smoothstep(time,.18,.328))
+    thumb.rotation.y=-.51*(1-smoothstep(time,.256,.36))
+    thumb.rotation.x=.16*(1-smoothstep(time,.276,.391))
   }
 }
 
 // Axial meshes point down local Y. The sleeve is knit at the cuff and
 // flares over the forearm. Soft folds taper out towards the elbow.
 function sleeve(bone:T.Bone,upper:boolean) {
-  const wool=finish('#c9ae50',.9)
+  const wool=finish('#e3ae34',.9)
   const seam=finish('#8c7433',.77)
   const profile=(v:number)=>upper?.37+.065*sin(PI*v)-.045*v:
     .205+.136*v+.048*sin(v*PI)+.024*sin(46*v)*Math.exp(-5*v)
@@ -161,7 +166,11 @@ function sleeve(bone:T.Bone,upper:boolean) {
     return [r*sin(a),-v,r*cos(a)]
   }
   part(bone,surface(36,36,(u,v)=>panel(u,upper?v:.066+v*.934),true,true),wool)
-  if(upper) return
+  if(upper){
+    // Round the sleeve head into the jacket instead of exposing the tube.
+    oval(bone,wool,[0,.006,0],[.371,.149,.371])
+    return
+  }
   const knit=finish('#35322c',.87)
   part(bone,surface(108,8,(u,v)=>{
     const a=PI*2*u, r=.215+.009*cos(a*54)+.009*sin(PI*v)
@@ -181,6 +190,8 @@ export function makeHandset(root:T.Group) {
   forearm.name='CallWrist'
   const device=new T.Bone()
   device.name='CallDevice'
+  // The clip drives the grasp transform. Switch the case between matching
+  // local frames only during the dwell, when device and palm coincide.
   rig.add(arm,forearm,hand,device)
   root.add(rig)
   const caseGroup=new T.Bone()
@@ -189,6 +200,7 @@ export function makeHandset(root:T.Group) {
   const close=grip(hand)
   // A weighted desk stand supports the phone before the hand arrives.
   const stand=new T.Group()
+  stand.name='DeskStand'
   stand.position.set(.49,-2.054,1.61)
   stand.rotation.y=.22
   rig.add(stand)
@@ -197,9 +209,21 @@ export function makeHandset(root:T.Group) {
   part(stand,new RoundedBoxGeometry(.37,1.6,.09,3,.037),rubber,[0,-1.39,-.189])
   part(stand,new RoundedBoxGeometry(.69,.12,.052,3,.025),rubber,[0,-.655,.242]).rotation.x=-.29
   const reach=new T.Vector3()
+  const screen=new T.Vector3()
+  const dock=new T.Group()
+  dock.position.copy(stand.position)
+  dock.rotation.set(-17*PI/180,12.6*PI/180,0,'YXZ')
+  rig.add(dock)
+  const owner=(t:number,reverse:boolean)=>{
+    if(t>=.73)return 'AtEar'
+    if(t>.394)return reverse?'Returning':'Lifted'
+    if(t>=.384)return 'Grasped'
+    if(t>.15)return reverse?'Released':'Approaching'
+    return 'OnStand'
+  }
   sleeve(arm,true)
   sleeve(forearm,false)
-  const joint=oval(rig,finish('#c9ae50',.8),[0,0,0],[.355,.356,.351])
+  const joint=oval(rig,finish('#e3ae34',.8),[0,0,0],[.355,.356,.351])
   const down=new T.Vector3(0,-1,0), axis=new T.Vector3(), pole=new T.Vector3()
   const wrist=new T.Vector3(), elbow=new T.Vector3(), shoulder=new T.Vector3(1.52,-2.56,.12)
   const aim=(bone:T.Bone,from:T.Vector3)=>{
@@ -208,13 +232,13 @@ export function makeHandset(root:T.Group) {
     bone.scale.y=axis.length()
     bone.quaternion.setFromUnitVectors(down,axis.normalize())
   }
-  return (visible:boolean,t:number)=>{
+  function update(visible:boolean,t:number){
     rig.visible=visible
     if(!visible) return
     pulse(t)
-    const pick=T.MathUtils.smoothstep(t,.08,.287)
-    const lift=T.MathUtils.smoothstep(t,.35,.68)
-    const buzz=Math.sin(t*278)*T.MathUtils.smoothstep(t,0,.024)*(1-T.MathUtils.smoothstep(t,.103,.17))
+    const pick=smoothstep(t,.176,.345)
+    const lift=smoothstep(t,.388,.68)
+    const buzz=sin(t*397)*smoothstep(t,0,.014)*(1-smoothstep(t,.083,.125))
     // Mixer caches unchanged tracks on the stand. Write vibration to
     // the case group, never accumulate an offset on the animated bone.
     caseGroup.position.x=.019*buzz
@@ -224,16 +248,25 @@ export function makeHandset(root:T.Group) {
     hand.position.copy(reach.applyQuaternion(device.quaternion)).add(device.position)
     hand.quaternion.copy(device.quaternion)
     hand.rotateZ(.29*(1-pick))
-    shoulder.set(1.52-.09*pick,-2.56+.083*pick+.107*lift,.12+.187*pick-.119*lift)
-    stand.position.y=-2.054-2.3*T.MathUtils.smoothstep(t,.51,.86)
+    const parent=t>=.384?hand:dock
+    if(caseGroup.parent!==parent) parent.add(caseGroup)
+    caseGroup.localToWorld(screen.set(0,.185,-.056))
+    const lead=smoothstep(t,.148,.288)
+    const raise=.079*lead+.12*lift-.044*smoothstep(t,.675,.768)
+    shoulder.set(1.478-.138*lead,-2.56+raise,.12+.227*lead-.13*lift)
     wrist.set(.201,-.89,.219).applyQuaternion(hand.quaternion).add(hand.position)
     // Two-bone solve, with an outward pole to keep the elbow clear of the
     // torso. Keep the wrist fixed in the handset's coordinate system.
     axis.subVectors(wrist,shoulder)
-    const d=Math.max(.01,axis.length()), upper=1.79, lower=2.11
+    const upper=1.79, lower=2.11
+    const d=clamp(axis.length(),lower-upper+.001,upper+lower-.001)
     axis.normalize()
-    pole.set(.76,-1,.45)
-    pole.addScaledVector(axis,-axis.dot(pole)).normalize()
+    pole.set(.84+.13*lift,-1,.46)
+    pole.addScaledVector(axis,-axis.dot(pole))
+    if(pole.lengthSq()<.001) pole.set(-axis.y,axis.x,0)
+    pole.normalize()
+    // Keep the grip fixed. Absorb unreachable distance at the shoulder.
+    shoulder.copy(wrist).addScaledVector(axis,-d)
     const along=(upper*upper-lower*lower+d*d)/(2*d)
     elbow.copy(shoulder).addScaledVector(axis,along)
       .addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)))
@@ -241,4 +274,5 @@ export function makeHandset(root:T.Group) {
     aim(arm,shoulder)
     aim(forearm,wrist)
   }
+  return {update,screen,owner}
 }

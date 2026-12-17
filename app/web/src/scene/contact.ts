@@ -3,64 +3,71 @@ import type { V3 } from '../data/focusPoints'
 import { makeHandset } from './handset'
 
 const {degToRad,smoothstep,lerp}=T.MathUtils
-const duration=2.62
+const duration=5.06
 // Independent take. First let the eyes find the handset, pause on the
 // screen, lift in an arc, then lean the head into the receiver.
 export function contactRig(root:T.Group,pivot:T.Group) {
-  const update=makeHandset(root)
+  const handset=makeHandset(root)
   const neck=new T.Bone()
   neck.name='CallNeck'
   neck.position.copy(pivot.position)
   pivot.position.set(0,0,0)
   neck.add(pivot)
   root.add(neck)
-  const times=[0,.17,.39,.61,.94,1.12,1.33,1.58,1.82,2.01,2.18,2.39,duration]
-  const onStand:V3=[.49,-2.054,1.61]
-  const rest:V3=[-17,12.6,0]
+  const times=[0,.35,.74,1.18,1.7,1.99,2.19,2.46,2.77,3.13,3.45,3.73,4.07,4.32,4.57,4.79,duration]
+  const dock:V3=[.49,-2.054,1.61], rest:V3=[-17,12.6,0]
+  const ear:V3=[1.09,-.594,.448],listen:V3=[0,70,-20]
   const path:V3[]=[
-    onStand,onStand,onStand,onStand,onStand,[.5,-1.834,1.70],[.61,-1.51,1.84],
-    [1.08,-1.274,1.575],[1.318,-.805,1.01],[1.156,-.555,.566],
-    [1.077,-.577,.444],[1.07,-.602,.449],[1.076,-.596,.448],
+    dock,dock,dock,dock,dock,dock,[.5,-1.888,1.692],[.645,-1.506,1.802],
+    [1.037,-1.21,1.55],[1.30,-.803,.965],[1.18,-.573,.57],
+    [1.083,-.562,.441],ear,[1.095,-.597,.45],[1.1,-.617,.47],ear,ear,
   ]
   const turn:V3[]=[
-    rest,rest,rest,rest,rest,[-23,17,3],[-23,22,1],
-    [-13,38,-5],[-5,58,-16],[-1,69,-22],[0,70,-20],[0,70,-20],[0,70,-20],
+    rest,rest,rest,rest,rest,rest,[-21,16,2],[-22,22,3],[-12,38,-5],
+    [-6,55,-14],[-1,66,-20],[1,71,-22],listen,listen,[1,69,-19],listen,listen
   ]
   const head:V3[]=[
-    [0,0,0],[.6,1,0],[6,4,1],[11,7,2],[13,8,2],[12,9,3],[9,8,2],
-    [5,3,1],[-1,-2,0],[-2,-4,-4],[0,-4,-7],[1,-4,-6],[-.5,-4,-6],
+    [0,0,0],[0,0,0],[2,1,0],[11,6,1],[14,8,2],[13,9,2],[12,9,3],[8,7,2],
+    [4,3,1],[-1,-2,-1],[-2,-4,-4],[0,-4,-7],[1,-4,-6],[-1,-4,-5],
+    [3,-4,-6],[.1,-4,-6],[-.5,-4,-6]
   ]
   const orientation=([x,y,z]:V3)=>new T.Quaternion().setFromEuler(
     new T.Euler(degToRad(x),degToRad(y),degToRad(z),'YXZ'))
   // Sample smooth Euler channels into quaternion keys to avoid velocity
   // discontinuities in the wrist and neck on close-up replays.
-  const rotations=(name:string,values:V3[])=>{
+  // Hold the stand through the last grasp key. Ease into the interpolant
+  // locally so it cannot pull the device backward before lift-off.
+  const samples=Array.from({length:244},(_,i)=>i*duration/243)
+  const poses=(name:string,values:V3[])=>{
     const track=new T.VectorKeyframeTrack(name,times,values.flat(),T.InterpolateSmooth)
     const spline=new T.CubicInterpolant(track.times,track.values,3)
-    const samples=Array.from({length:83},(_,i)=>i*duration/82)
-    const frames=samples.map(t=>Array.from(spline.evaluate(t)) as V3)
-    return new T.QuaternionKeyframeTrack(name,samples,frames.flatMap(f=>orientation(f).toArray()))
+    return samples.map(t=>{
+      const key=name.startsWith('CallDevice')?1.99+Math.max(0,t-1.99)*smoothstep(t,1.99,2.13):t
+      return Array.from(spline.evaluate(key)) as V3
+    })
   }
+  const rotations=(name:string,values:V3[])=>new T.QuaternionKeyframeTrack(name,samples,
+    poses(name,values).flatMap(f=>orientation(f).toArray()))
   const clip=new T.AnimationClip('ContactAction',duration,[
-    new T.VectorKeyframeTrack('CallDevice.position',times,path.flat(),T.InterpolateSmooth),
+    new T.VectorKeyframeTrack('CallDevice.position',samples,poses('CallDevice',path).flat()),
     rotations('CallDevice.quaternion',turn),rotations('CallNeck.quaternion',head),
   ])
-  return {clip,update}
+  return {clip,...handset}
 }
 
 // Match the screen position of the eyes as the framing widens on phones.
 // The camera tracks the glance down to the device, then racks back to the eyes.
 export function frameCall(camera:T.PerspectiveCamera,focus:T.Vector3,t:number,stacked:boolean,mouse:T.Vector2) {
-  const check=smoothstep(t,.02,.29)*(1-smoothstep(t,.48,.81))
-  const lift=smoothstep(t,.39,.84),push=smoothstep(t,0,1)
-  const yaw=lerp(13,31,lift)+2*mouse.x
+  const check=smoothstep(t,.06,.31)*(1-smoothstep(t,.43,.74))
+  const lift=smoothstep(t,.42,.76),push=smoothstep(t,0,1)
+  const yaw=lerp(14,33,lift)+2*mouse.x
   const roll=lerp(-3,1.5,push)
   const height=stacked ? Math.max(7.04,3.24/camera.aspect):Math.max(5.13,5.68/camera.aspect)
-  const span=height+.78*(1-push)
+  const span=height+.84*(1-push)-.32*lift
   const distance=span/(2*Math.tan(degToRad(camera.fov*.5)))
-  focus.set(.105+.18*check,-.018-.92*check,.875+.64*check)
+  focus.set(.105+.18*check,-.018-.92*check+.122*lift,.875+.58*check)
   camera.rotation.set(degToRad(1.8*check-mouse.y),degToRad(yaw),degToRad(roll),'YXZ')
   camera.position.set(0,0,distance).applyQuaternion(camera.quaternion).add(focus)
   camera.translateX(stacked?.06:-span*camera.aspect*.202)
-  camera.translateY(-span*(stacked?.18:.072)+.5*check)
+  camera.translateY(-span*(stacked?.166:.067)+.5*check)
 }

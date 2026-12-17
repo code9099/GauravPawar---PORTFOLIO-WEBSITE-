@@ -32,7 +32,7 @@ const poses:Record<Mood,Expression>={
 export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<typeof makeEye>[],
   glasses:T.Group, wind:T.Vector3, signal:(frame:number,t:number)=>void, expression:(value:number,wink:number)=>void) {
   const face={...poses.Idle}
-  let yaw=0, pitch=0, attention=0, lag=0, bob=0
+  let yaw=0, pitch=0, attention=0, lastTurn=0, lastNod=0, velocityX=0, velocityY=0
   const lastShadow=new T.Vector3(1,1,1)
   return (t:number, dt:number, frame:number, pointer:T.Vector2, looking:boolean, call:number,mood:Mood,wink:number,salute:number)=>{
     const target=poses[mood]
@@ -47,7 +47,7 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     glasses.rotation.x=-.018*nudge
     glasses.rotation.z=.007*nudge
     const settle=smoothstep(call,.58,.83)
-    const check=smoothstep(call,.01,.16)*(1-smoothstep(call,.47,.735))
+    const recognition=smoothstep(call,.75,.83)*(1-smoothstep(call,.86,.95))
     expression(clamp(face.smile+.25*squint+.048*sin(t*1.61),0,1),squint)
     // A softer performance for macro shots keeps the eye in the focal plane.
     const wide=1-smoothstep(frame,0,43)+smoothstep(frame,151,201)
@@ -65,9 +65,20 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     pivot.rotation.set(nod,turn,weight*(face.tilt+.016*sin(.76*t-.36)-yaw*.28),'YXZ')
     pivot.position.y=rise*.51
 
-    lag=damp(lag,turn,3.1,dt)
-    bob=damp(bob,nod,3.8,dt)
-    wind.set(t,clamp(1.65*(lag-turn),-.075,.075),clamp((nod-bob)*1.2,-.031,.031))
+    // Damped tip inertia. Substeps bound stiffness on 20 Hz mobile idle.
+    const h=dt/4
+    const rotation=turn+call*.068
+    const lean=nod+.21*smoothstep(call,.08,.29)*(1-smoothstep(call,.39,.68))
+    velocityX-=clamp((rotation-lastTurn)/dt,-2,2)*.27
+    velocityY+=clamp((lean-lastNod)/dt,-2,2)*.17
+    lastTurn=rotation;lastNod=lean
+    for(let i=0;i<4;i++){
+      velocityX+=(-207*wind.y-18*velocityX)*h
+      velocityY+=(-235*wind.z-21*velocityY)*h
+      wind.y=clamp(wind.y+velocityX*h,-.066,.066)
+      wind.z=clamp(wind.z+velocityY*h,-.043,.043)
+    }
+    wind.x=t
 
     // Short fixation changes are shared by the eyes. The head follows later.
     const fixation=t/1.94+.19*sin(.97*t)
@@ -75,10 +86,10 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     const rest=1-.78*attention
     const dx=T.MathUtils.lerp(sin(step*4.69),sin((step+1)*4.69),blend)*.011*rest
     const dy=T.MathUtils.lerp(sin(step*2.31),sin((step+1)*2.31),blend)*.005*rest
-    const lift=exp(-((sin(t*.451+.4*sin(.18*t))-.94)**2)/.03)*.49+face.brow-.28*squint
+    const lift=exp(-((sin(t*.451+.4*sin(.18*t))-.94)**2)/.03)*.49+face.brow-.28*squint+.79*recognition
     const shut=wink<.69?0:blinkAt(t)
     for(let i=0;i<eyes.length;i++) eyes[i](i?wink<.69?squint:blinkAt(t,.009):shut,lift,
-      dx+(mood==='Thinking'?-.023:0)-turn*.16+.022*check+.007*settle,dy+nod*.103-.037*check)
+      dx+(mood==='Thinking'?-.023:0)-turn*.16+.007*settle,dy+nod*.103)
 
     signal(frame,t)
 

@@ -1,3 +1,4 @@
+import { plate } from './proofLayer'
 import { v2, performer, level, seam, articulate, interior, pinna } from './facial'
 import * as T from 'three'
 import { finish, line, oval, part, surface } from './sculpt'
@@ -48,8 +49,8 @@ function faceZ(x:number,y:number, section=slice(y)) {
 function complexion(x:number,y:number) {
   const ax=abs(x)
   const color = new T.Color('#bc7656')
-  const pink = (.52+.1*x)*bell((ax-.5)/.244,(y+.32)/.172) + .53*bell(ax/.151,(y+.388)/.127)
-  color.lerp(new T.Color('#bb5344'),pink)
+  const pink = (.45+.092*x)*bell((ax-.5)/.244,(y+.32)/.172) + .53*bell(ax/.151,(y+.388)/.127)
+  color.lerp(new T.Color('#c65543'),pink)
   const bounce=.23*bell((ax-.46)/.235,(y+.19)/.095)+.14*bell(ax/.096,(y+.2)/.29)
   color.lerp(new T.Color('#edab87'),bounce)
   const beardEdge = hairline(ax)
@@ -100,6 +101,7 @@ function stubble() {
 
 export function face(head:T.Group) {
   const skin=finish('#ffffff',.74)
+  plate(skin,true)
   skin.vertexColors=true
   skin.map=stubble()
   const geometry=surface(152,v2?111:110,(u,v)=>{

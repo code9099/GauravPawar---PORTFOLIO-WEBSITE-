@@ -37,6 +37,9 @@ function cornea(side:number) {
       void main(){
         vec2 p=(eye-gaze)/.091;
         p.x *= 1.+abs(gaze.x)*.85;
+        // Recessed iris seen through a rounded tear film.
+        vec2 shift=.077*view.xy*(1.-smoothstep(.1,1.,length(p)));
+        p-=shift;
         float r=length(p);
         float aa=max(fwidth(r)*.65,.012);
         float a=atan(p.y,p.x);
@@ -48,7 +51,7 @@ function cornea(side:number) {
         // Broken amber collarette and a cool outer ring under the cornea.
         float ring=.622+.032*ridge+.018*sin(a*13.);
         iris+=vec3(.14,.094,.04)*light*(1.-smoothstep(.012,.08+aa,abs(r-ring)));
-        iris=mix(iris,vec3(.087,.05,.083),smoothstep(.805,.956,r));
+        iris=mix(iris,vec3(.063,.041,.075),smoothstep(.805,.956,r));
         iris=mix(vec3(.052,.033,.057),iris,smoothstep(.495-aa,.495+aa,r));
         float x=abs(aperture.x*2.-1.);
         vec3 sclera=mix(vec3(.906,.846,.774),vec3(.68,.37,.294),x*x*x);
@@ -57,10 +60,10 @@ function cornea(side:number) {
         c+=vec3(.17,.14,.114)*(1.-smoothstep(.0,.07,aperture.y))*(1.-x*x);
         // Two reflected softboxes and a warm bounce. Their parallax is
         // independent of the painted iris, with a quieter secondary glint.
-        vec2 h=p+gaze*3.6+view.xy*.29;
+        vec2 h=p+shift+gaze*3.6+view.xy*.31;
         h.y-=h.x*.27;
         c+=vec3(.095,.128,.196)*oval(h-vec2(.08,.555),vec2(1.13,.48));
-        c+=vec3(.836,.805,.748)*oval(h-vec2(-.25,.31),vec2(.135,.119));
+        c+=vec3(.836,.805,.748)*oval(h-vec2(-.25,.31),vec2(.149,.138));
         c+=vec3(.46,.51,.58)*oval(h-vec2(.025,.36),vec2(.069,.053));
         c+=vec3(.34,.252,.17)*oval(h-vec2(.51,-.44),vec2(.075,.109));
         gl_FragColor=vec4(pow(c,vec3(2.2)),1.);

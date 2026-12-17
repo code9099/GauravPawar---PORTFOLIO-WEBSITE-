@@ -5,6 +5,29 @@ import { useStore } from '../store'
 
 import { architecture } from '../data/architecture'
 
+// A printed cutaway that visitors can change without sending a message.
+const routes=[
+  ['Stock check','Product variant','SQL catalogue lookup','Use the shop’s structured product data for the requested variant.'],
+  ['Return policy','Policy question','Knowledge retrieval','Retrieve the relevant passages from this business’s documents.'],
+  ['Unclear request','Low confidence','Human handoff','Route the conversation to a person when the model is uncertain.']
+]
+
+function Switchboard(){
+  const [route,setRoute]=useState(0)
+  const [,intent,action,explain]=routes[route]
+  return <div className="switchboard">
+    <b>Which path should a message take?</b>
+    <div role="group" aria-label="Example customer intents">
+      {routes.map(([title],i)=><button key={title} aria-pressed={route===i} onClick={()=>setRoute(i)}>{title}</button>)}
+    </div>
+    <div key={route} aria-live="polite" className="route">
+      <span>{intent}</span><svg aria-hidden viewBox="0 0 100 40"><path d="M2 20 C37 -18 64 57 97 20M82 23L97 20L93 35"/></svg>
+      <strong>{action}</strong>
+      <p>{explain}</p>
+    </div>
+  </div>
+}
+
 function Architecture({slug}:{slug:string}) {
   const {stack,steps,capture,caption}=architecture[slug]
   const [selected,select]=useState(0)
@@ -15,6 +38,7 @@ function Architecture({slug}:{slug:string}) {
         aria-controls="step-detail" onClick={()=>select(i)}>{name}</button>)}
     </div>
     <p id="step-detail" aria-live="polite">{steps[selected][1]}</p>
+    {slug==='anytimellm'&&<Switchboard/>}
     <h3>Technology stack</h3>
     <p>{stack}</p>
     {capture && <figure><img src={import.meta.env.BASE_URL+'works/'+capture} width="1440" height="900" loading="lazy" alt={caption}/><figcaption>{caption}</figcaption></figure>}
@@ -53,7 +77,7 @@ function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Wo
         e.currentTarget.scrollTop = 0
       }
     }}>
-    <article>
+    <article data-product={work.slug}>
       <button className="close" onClick={close} aria-label="Close case study">
         <svg aria-hidden viewBox="0 0 48 48">
           <motion.circle cx="24" cy="24" r="22.5" fill="none" stroke="var(--accent)" strokeWidth="1.5"
@@ -61,7 +85,9 @@ function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Wo
           <path d="M17 17L31 31M31 17L17 31" fill="none" stroke="currentColor" strokeWidth="1.6"/>
         </svg>
       </button>
-      <img key={work.slug} src={work.cover} className="banner" alt="" />
+      <div key={work.slug} className="folio"><span>The Curious Mind &nbsp; / &nbsp; 0{projects.indexOf(work)+1}</span>
+        <img src={work.cover} className="banner" alt="" />
+        <em>{work.question}</em></div>
       <div key={'copy-'+work.slug} className="copy">
         <div className="label">{work.tags.join('  /  ')}</div>
         <h2 id="work-title" aria-live="polite">{work.title}</h2>
@@ -71,7 +97,7 @@ function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Wo
             {work.body}
           </Markdown>
         </Suspense>
-        <Architecture slug={work.slug}/>
+        <Architecture key={work.slug} slug={work.slug}/>
         <button className="next-case" onClick={()=>{
           const dialog=ref.current!
           dialog.scrollTop=0
@@ -93,6 +119,37 @@ function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Wo
 
 export default function Works() {
   const [active,setActive] = useState<Work | null>(null)
+  // push for entry, replace within a study and let browser Back close it.
+  const open=(work:Work)=>{
+    history.pushState({fromGallery:true},'', '#work/'+work.slug)
+    setActive(work)
+  }
+  const change=(work:Work)=>{
+    history.replaceState(history.state,'','#work/'+work.slug)
+    setActive(work)
+  }
+  const close=()=>{
+    if(history.state?.fromGallery) history.back()
+    else {
+      history.replaceState(null,'','#works')
+      setActive(null)
+      document.getElementById('works')?.scrollIntoView({behavior:'instant'})
+    }
+  }
+  useEffect(()=>{
+    const sync=()=>{
+      const item=projects.find(p=>location.hash==='#work/'+p.slug)
+      if(item && !history.state?.fromGallery)document.getElementById('works')?.scrollIntoView({behavior:'instant'})
+      setActive(item??null)
+    }
+    sync()
+    window.addEventListener('popstate',sync)
+    window.addEventListener('hashchange',sync)
+    return ()=>{
+      window.removeEventListener('popstate',sync)
+      window.removeEventListener('hashchange',sync)
+    }
+  },[])
   const still = useStore(s => s.still)
   const gallery = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
@@ -122,10 +179,18 @@ export default function Works() {
       setRange(max)
     }
     measure()
+    const preload=new IntersectionObserver(entries=>{
+      if(entries[0].isIntersecting){
+        void import('react-markdown')
+        preload.disconnect()
+      }
+    },{rootMargin:'100% 0px'})
+    preload.observe(el)
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     window.addEventListener('resize',measure)
     return () => {
+      preload.disconnect()
       observer.disconnect()
       window.removeEventListener('resize',measure)
     }
@@ -158,27 +223,41 @@ export default function Works() {
   return <section id="works" aria-labelledby="works-title">
     <div className="wk-gallery" ref={gallery} style={still ? {} : {height:'calc(100dvh + '+range+'px)'}}>
       <div className="sticky">
-        <motion.div className="index" style={still ? {opacity:1} : {opacity:fade,pointerEvents:accessible}}>
-          <h2 id="works-title"><small>03 / 04</small>Selected <em>experiments</em></h2>
-          {projects.map((project,i) => <button key={project.slug} aria-haspopup="dialog" onClick={() => setActive(project)}
+        <motion.div className="index" inert={!still&&current!==0} style={still ? {opacity:1} : {opacity:fade,pointerEvents:accessible}}>
+          <h2 id="works-title"><small>03 / 04</small>Selected <em>work</em></h2>
+          {projects.map((project,i) => <button key={project.slug} aria-haspopup="dialog"
+            onPointerEnter={()=>window.dispatchEvent(new CustomEvent('project-gaze',{detail:i}))}
+            onPointerLeave={()=>window.dispatchEvent(new CustomEvent('project-gaze',{detail:-1}))}
+            onBlur={()=>window.dispatchEvent(new CustomEvent('project-gaze',{detail:-1}))} onClick={() => open(project)}
             onFocus={e => {
+              window.dispatchEvent(new CustomEvent('project-gaze',{detail:i}))
               if (e.currentTarget.matches(':focus-visible') && !still) gallery.current?.scrollIntoView({behavior:'instant'})
             }}>
-            <span className="label">0{i+1}</span><strong>{project.title}{!i && <small>Flagship · Founder &amp; Full-Stack AI Engineer</small>}</strong>
+            <span className="label">0{i+1}</span><strong>{project.title}{<small>{['Founder · Revenue-generating WhatsApp AI','Voice-first marketplace · Nine Indian languages','Civic reporting · Photos and geolocation'][i]}</small>}</strong>
             <img src={project.cover} alt="" loading="lazy" />
             <span aria-hidden>↗</span>
           </button>)}
-          <button onClick={()=>goTo(1)} className="advance">Browse gallery <span aria-hidden>→</span></button>
+          <button onClick={()=>goTo(1)} className="advance">Scroll down or browse <span aria-hidden>→</span></button>
         </motion.div>
         <motion.div className="track" ref={track} style={still ? {x:0} : {x}}>
-          {projects.map((project,i) => <button key={project.slug} className="project"
+          {projects.map((project,i) => <button key={project.slug} className="project" data-product={project.slug}
+            tabIndex={still||current===i+1?0:-1}
             aria-label={'Read case study for '+project.title} aria-haspopup="dialog"
-            onClick={() => setActive(project)}
+            onClick={() => open(project)}
             onFocus={e => reveal(e.currentTarget)}>
             <span className="label">0{i+1} &nbsp; / &nbsp; {i===0?'Flagship · '+project.tags[0]:project.tags[0]}</span>
             <span className="project-title">{project.title}</span>
             <span className="project-question">{project.question}</span>
-            <span className="art"><img src={project.cover} alt="" loading="lazy"/></span>
+            <span className="outcome">{[
+              'I founded and shipped a WhatsApp AI platform, negotiated pricing and onboarded paying customers.',
+              'I built speech integrations for a marketplace serving nine Indian languages. Our team made the national Top 15 at the BHASHINI Hackathon.',
+              'I connected geolocated photo reports with validation and issue tracking in a civic platform.'
+            ][i]}</span>
+            <span className="art" aria-hidden>
+              <span>{['Conversation','Voice','Community'][i]}</span>
+              <img src={project.cover} alt=""/>
+              <span>{['WhatsApp → Retrieval → Handoff','Speech → Listing → Playback','Photo → Validation → Tracking'][i]}</span>
+            </span>
             <span className="read">Read case study <span aria-hidden>↗</span></span>
           </button>)}
         </motion.div>
@@ -200,6 +279,6 @@ export default function Works() {
         </div>}
       </div>
     </div>
-    {active && <Detail work={active} show={setActive} close={() => setActive(null)}/>}
+    {active && <Detail work={active} show={change} close={close}/>}
   </section>
 }

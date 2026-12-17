@@ -1,3 +1,5 @@
+import {qualityWindow} from './quality'
+import { tracing } from './proofLayer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { EffectComposer, Bloom, DepthOfField, SMAA } from '@react-three/postprocessing'
@@ -34,9 +36,9 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     stops: [] as number[], gallery: Infinity, frame: -1, focus: new T.Vector3(), a: new T.Vector3(),
     b: new T.Vector3(), v: new T.Vector3(), q: new T.Quaternion(), rot: new T.Euler(0,0,0,'YXZ'),
     mouse: new T.Vector2(), pointer: false, eased: new T.Vector2(), sky: new T.Vector4(), printPose:new T.Vector2(),
-    contact:Infinity, call:0, answering:false, inContact:false,
+    tracing:false,attention:new T.Vector2(),project:-1,contact:Infinity, call:0, answering:false, inContact:false,
     gaze:new T.Vector2(), seconds:0, acting:director(), lastInput:-10, hero:null as HTMLElement|null,
-    samples: 0, elapsed: 0, dpr: 1, previous: 0,
+    budget:qualityWindow(),dpr: 1, previous: 0,
   }), [])
 
   useEffect(() => {
@@ -95,6 +97,16 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       state.acting.request((event as CustomEvent<Shoot>).detail)
       invalidate()
     }
+    const reveal=()=>{
+      state.tracing=document.querySelector('.reveal[aria-pressed=true]')!==null
+      invalidate()
+    }
+    window.addEventListener('portrait-layer',reveal)
+    const inspect=(event:Event)=>{
+      state.project=(event as CustomEvent<number>).detail
+      invalidate()
+    }
+    window.addEventListener('project-gaze',inspect)
     window.addEventListener('portrait-print',poseForPrint)
     window.addEventListener('portrait-wink',wink)
     window.addEventListener('scroll',scroll,{passive:true})
@@ -108,6 +120,9 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       backdrop?.style.removeProperty('transform')
       state.hero?.style.removeProperty('opacity')
       observer.disconnect()
+      tracing.value=0
+      window.removeEventListener('portrait-layer',reveal)
+      window.removeEventListener('project-gaze',inspect)
       window.removeEventListener('portrait-print',poseForPrint)
       window.removeEventListener('portrait-wink',wink)
       window.removeEventListener('scroll',scroll)
@@ -182,7 +197,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       s.mouse.set(0,0)
       s.pointer=false
       if(inContact) gl.domElement.dataset.call='enter'
-      else {delete gl.domElement.dataset.call; delete gl.domElement.dataset.beat}
+      else {delete gl.domElement.dataset.call; delete gl.domElement.dataset.beat; delete gl.domElement.dataset.owner}
     }
     if(revealed>.61) s.answering=true
     if(revealed<.39) s.answering=false
@@ -192,7 +207,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       clamp(s.call+(s.answering?step:-1.5*step),0,1)
     const playing=inContact && take===null && s.call!==Number(s.answering)
     if(inContact) {
-      const beat=s.call<.08?'ring':s.call<.24?'reach':s.call<.36?'grip':s.call<.82?'listen':'answer'
+      const beat=s.call<.15?'ring':s.call<.31?'reach':s.call<.394?'grip':s.call<.72?'lift':s.call<.83?'listen':'answer'
       if(gl.domElement.dataset.beat!==beat) gl.domElement.dataset.beat=beat
       const status=s.call===1?'hold':s.call===0?'enter':s.answering?'lift':'lower'
       if(gl.domElement.dataset.call!==status) gl.domElement.dataset.call=status
@@ -201,6 +216,10 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       : Math.min(frame / FPS, act.getClip().duration)
     rig.mixer.update(0)
     rig.contact?.update(inContact,s.call)
+    if(inContact && rig.contact){
+      const owner=rig.contact.owner(s.call,!s.answering)
+      if(gl.domElement.dataset.owner!==owner)gl.domElement.dataset.owner=owner
+    }
 
     const index = frame / FRAMES_PER_NODE
     const i = Math.min(Math.floor(index),rig.points.length - 2)
@@ -220,7 +239,9 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
 
     const resume = smoothstep(frame,0,FRAMES_PER_NODE) * (1 - smoothstep(frame,resumeFrames,worksEntry))
     const gallery = smoothstep(frame,resumeFrames,worksEntry)
-    s.gaze.lerp(s.mouse,1-Math.exp(-19*dt))
+    const watching=s.project>=0 && frame>184 && frame<216 && !inContact
+    const destination=watching?s.attention.set(stacked?.03:.81,(stacked?-.19:.18)-s.project*.193):s.mouse
+    s.gaze.lerp(destination,1-Math.exp(-19*dt))
     s.eased.lerp(s.mouse,1-Math.exp(-4.6*dt))
     const angle = degToRad(4)
     const hero = 1-resume-gallery
@@ -244,6 +265,8 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     if(inContact) frameCall(camera,s.focus,s.call,stacked,s.eased)
     const acting=s.acting.frame(dt,frame,inContact,s.call,s.pointer && s.seconds-s.lastInput<2.85)
     const {shot,pose:photo,mood,lid}=acting
+    if((shot>0)!==gl.domElement.hasAttribute('data-printing'))
+      gl.domElement.toggleAttribute('data-printing',shot>0)
     s.printPose.set(shot,photo)
     if(shot>0){
       s.q.setFromEuler(s.rot.set(degToRad([0,-4,3][photo]),degToRad([10,-21,32][photo]),degToRad([-5,6,-2][photo]),'YXZ'))
@@ -277,12 +300,23 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       dof.current.cocMaterial.focusRange = range
     }
     let settling = playing || s.eased.distanceToSquared(s.mouse) > .000001 || s.frame !== target
+    const trace=s.tracing&&!inContact?smoothstep(frame,12,36)*(1-smoothstep(frame,112,144)):0
+    const stepInk=clamp(trace-tracing.value,-dt*1.69,dt*1.69)
+    tracing.value+=stepInk
+    if(Math.abs(stepInk)>.0001)settling=true
     for (const eye of rig.eyes) {
       eye.obj.getWorldPosition(s.v).project(camera)
       const rest = rig.animate ? clamp(camera.rotation.y * .127,-.093,.093) : 0
-      const follow=s.pointer && lid>.64 && shot===0 && (!inContact || s.call>.83)
-      const yaw = follow ? rest+.202*Math.tanh((s.gaze.x-s.v.x)*1.12) : rest
-      const pitch = follow ? .152*Math.tanh((s.v.y-s.gaze.y)*1.34) : 0
+      const follow=(s.pointer||watching) && lid>.64 && shot===0 && (!inContact || s.call>.83)
+      let yaw = follow ? rest+.202*Math.tanh((s.gaze.x-s.v.x)*1.12) : rest
+      let pitch = follow ? .152*Math.tanh((s.v.y-s.gaze.y)*1.34) : 0
+      if(inContact && rig.contact && eye.obj.parent){
+        // Each eye sees a different point in its own local frame.
+        const weight=smoothstep(s.call,.039,.11)*(1-smoothstep(s.call,.493,.673))
+        eye.obj.parent.worldToLocal(s.a.copy(rig.contact.screen)).sub(eye.obj.position)
+        yaw=lerp(yaw,.231*Math.tanh(Math.atan2(s.a.x,s.a.z)),weight)
+        pitch=lerp(pitch,.398*Math.tanh(Math.atan2(-s.a.y,Math.hypot(s.a.z,s.a.x))),weight)
+      }
       s.q.setFromEuler(s.rot.set(pitch,yaw,0)).multiply(eye.base)
       if (!gl.domElement.dataset.ready) eye.obj.quaternion.copy(s.q)
       else eye.obj.quaternion.slerp(s.q, 1 - Math.exp(-11*dt))
@@ -290,24 +324,18 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     }
     if(gl.domElement.dataset.mood!==mood) gl.domElement.dataset.mood=mood
     if(acting.active) settling=true
-    if (rig.animate?.(s.seconds,dt,frame,s.eased,s.pointer,s.call,mood,lid,acting.salute) || cut || s.call!==previousCall)
+    if (rig.animate?.(s.seconds,dt,frame,watching?s.gaze:s.eased,s.pointer||watching,s.call,mood,lid,acting.salute) || cut || s.call!==previousCall)
       gl.shadowMap.needsUpdate=true
 
     // Only count continuous motion. An idle tab is not a slow GPU.
-    if (s.previous && delta < .35 && pose===null) {
-      s.samples++
-      s.elapsed += delta
-      if (s.samples >= (economy ? 17 : 9)) {
-        const fps = s.samples / s.elapsed
-        if (!economy && fps < 43) {
-          setEconomy(true)
-          gl.domElement.dataset.quality = 'economy'
-        }
-        const next = clamp(s.dpr + (fps < 43 ? -.25 : fps > 58 && !economy ? .1 : 0),
-          preset.min, Math.min(devicePixelRatio,preset.dpr))
-        if (next !== s.dpr) setDpr(s.dpr = next)
-        s.samples = s.elapsed = 0
+    const grade=s.budget(delta,!!s.previous && pose===null,s.dpr,preset.min,
+      Math.min(devicePixelRatio,preset.dpr),economy,inContact||acting.active)
+    if(grade){
+      if(grade.economy!==economy){
+        setEconomy(grade.economy)
+        gl.domElement.dataset.quality=grade.economy?'economy':'full'
       }
+      if(grade.dpr!==s.dpr)setDpr(s.dpr=grade.dpr)
     }
     s.previous = Number(settling)
     const blinking=rig.animate && pose===null && (blinkAt(s.seconds+.078)>0 || blinkAt(s.seconds)>0)

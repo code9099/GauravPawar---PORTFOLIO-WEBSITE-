@@ -28,7 +28,7 @@ const sweep = `
     float answer=smoothstep(1.08,1.89,uState.w);
     vec2 uv=v-uState.yz*.009;
     float window=uv.x+.36*uv.y-.08*page;
-    float sky=smoothstep(.15,1.12,window);
+
     float flag=smoothstep(.61,.97,window)-smoothstep(.99,1.45,window);
     // Screen-printed sun. Keep its radius in the short axis of the page.
     vec2 origin=mix(vec2(.71,.451),vec2(.505,.653),stacked);
@@ -48,16 +48,15 @@ const sweep = `
     vec3 ink=mix(vec3(.168,.245,.666),vec3(.054,.101,.317),smoothstep(.16,.89,uv.x));
     ink+=.105*stacked*(uv.y-.3);
     vec3 stock=mix(mix(blue,ivory,paper),ink,slate);
-    vec3 clay=mix(vec3(.951,.937,.894),vec3(.862,.752,.346),smoothstep(.35,1.31,window)*(.35+.43*answer));
     vec2 sun=(uv-mix(vec2(.722,.481),vec2(.5,.65),stacked))*vec2(ratio,1.);
     float lift=length(sun)/max(.01,scale);
-    clay=mix(sheet,vec3(.97,.315,.152)+.035*answer,1.-smoothstep(.992,1.,lift+.135*(1.-answer)));
+    vec3 clay=mix(sheet,vec3(.97,.315,.152)+.035*answer,1.-smoothstep(.992,1.,lift+.135*(1.-answer)));
     stock=mix(stock,clay,contact);
     // Soft reflected light, a broad sweep of shade and two scales of paper tooth.
     float shade=smoothstep(.03,.45,uv.y+.18*uv.x);
     float fleck=wash(v*vec2(8.,6.))*.018+wash(v*vec2(86.,71.))*.014;
     stock+=fleck*.73+.006*flag-.02*(1.-shade);
-    gl_FragColor=vec4(pow(stock,vec3(2.2)),1.);
+    gl_FragColor=vec4(pow(clamp(stock,.001,1.),vec3(2.2)),1.);
   }`
 const cool=new Color('#d7e5eb'), warm=new Color('#ffebdc')
 type EnvProps = {compact:boolean; stacked:boolean; sky:Vector4;printPose:Vector2}

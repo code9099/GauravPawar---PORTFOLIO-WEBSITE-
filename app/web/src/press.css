@@ -96,7 +96,7 @@ h1 em svg{position:absolute;width:96%;left:.035em;bottom:-.066em;color:var(--red
 .proof[open]{animation:pull .56s var(--ease)}
 @keyframes pull{from{opacity:.3;transform:translateY(12%) rotate(8deg)}}
 :root:has(.proof[open]){overflow:hidden}
-[data-mode=live]:has(.print:disabled) .hero :is(.intro,.ink,.chrome,.scroll-cue){opacity:0!important;transition:opacity .2s}
+[data-mode=live]:has(.print:disabled, canvas[data-printing]) .hero :is(.intro,.ink,.chrome,.scroll-cue){opacity:0!important;transition:opacity .2s}
 
 
 @media(max-aspect-ratio:1){

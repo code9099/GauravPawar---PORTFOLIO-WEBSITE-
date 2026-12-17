@@ -8,7 +8,13 @@ export function finish(color:string,roughness=.64,metalness=0) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
       float rim = pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.5);
       vec3 edge = mix(vec3(.038,.054,.067),vec3(.14,.138,.121),smoothstep(-.8,.5,normal.x));
-      outgoingLight += edge*rim*(.68+.24*normal.y);
+      // Soft fabric picks up the environment broadly. Specular trim gets
+      // a narrow glancing edge, with a warm bounce at skin roughness.
+      float cloth = smoothstep(.78,.93,roughness);
+      float skin = smoothstep(.52,.69,roughness)*(1.-smoothstep(.76,.85,roughness));
+      edge = mix(edge,vec3(.24,.093,.052),skin*.7);
+      outgoingLight += edge*rim*(.44+.16*normal.y+.18*cloth);
+      outgoingLight += metalness*vec3(.26,.24,.17)*pow(rim,2.);
       outgoingLight = outgoingLight*.96+vec3(.004,.005,.006);
       #include <opaque_fragment>
     `)
