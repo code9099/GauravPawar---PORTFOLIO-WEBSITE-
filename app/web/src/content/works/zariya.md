@@ -1,15 +1,19 @@
 ---
 banner: works/zariya.svg
 tags: [Voice interfaces, Marketplace]
+role: AI/ML & Full-Stack Project Contributor
+question: Can an artisan list a product by speaking?
 ---
-## A listing that starts with a story
+## Starting in the maker’s language
 
-An artisan can explain the weave of a scarf more easily in their own language than in a row of text fields. Zariya starts with that spoken description.
+An artisan may know how to describe a weaving technique in their own language and still struggle with marketplace forms. Our team designed Zariya so local sellers can begin with a spoken description.
 
-## From speech to storefront
+## My part in the voice workflow
 
-A guided conversation collects the maker’s story alongside photographs. Transcription turns the recording into text for a product listing. Buyers can discover the craft and read about the person who made it.
+I developed speech-to-text and text-to-speech integrations and worked on multilingual marketplace interactions across nine Indian languages. I implemented AI-generated product descriptions and contributed to context-aware pricing suggestions using language models.
 
-## What gets lost in translation?
+The engineering challenge was to carry the maker’s context from speech into a useful listing. An item’s material or regional name can affect both its description and a suggested price. The speech and generation steps serve different purposes, with a spoken response making the interaction accessible to a seller who prefers listening.
 
-A maker might use a regional name for a weaving technique. A buyer might search for the material instead. The challenge for multilingual discovery is to make the piece easy to find while preserving the words the artisan chose to describe it.
+## Team outcome
+
+Zariya placed in the national Top 15 at the BHASHINI Hackathon. The ranking belongs to our team.

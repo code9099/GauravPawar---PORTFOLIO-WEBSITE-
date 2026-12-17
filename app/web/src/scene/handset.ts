@@ -54,8 +54,25 @@ function grip(hand:T.Bone) {
   skin.vertexColors=true
   const nail=finish('#eda989',.46)
   const pieces:T.BufferGeometry[]=[]
+  const bones:T.Bone[]=[], skinIndex:number[]=[],skinWeight:number[]=[]
+  const joint=(name:string,base:T.Bone,p:V3)=>{
+    const bone=new T.Bone()
+    bone.name=name
+    bone.position.set(...p)
+    base.add(bone)
+    bones.push(bone)
+    return bone
+  }
+  const palm=joint('Palm',hand,[0,0,0])
+  const fingers:{base:T.Bone;tip:T.Bone}[]=[]
   const tone=new T.Color('#af6446'), tip=new T.Color('#d58564')
-  function loft(path:V3[],widths:number[],depths:number[],finger=false) {
+  function loft(path:V3[],widths:number[],depths:number[],finger=false,thumb=false) {
+    const boneIndex=bones.length
+    if(finger) {
+      const base=joint('Knuckle'+fingers.length,palm,path[2])
+      const tip=joint('Finger'+fingers.length,base,[path[4][0]-path[2][0],path[4][1]-path[2][1],path[4][2]-path[2][2]])
+      fingers.push({base,tip})
+    } else if(thumb) joint('Thumb',palm,path[1])
     const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)))
     const last=path.length-1
     const center=new T.Vector3(),tangent=new T.Vector3(),across=new T.Vector3(),normal=new T.Vector3()
@@ -72,6 +89,10 @@ function grip(hand:T.Bone) {
       p.copy(center).addScaledVector(across,sample(widths)*cos(a)).addScaledVector(normal,sample(depths)*sin(a))
       const color=tone.clone().lerp(tip,finger?v*.72:.05)
       color.multiplyScalar(.85+.15*sin(a)+.06*sin(PI*f))
+      const bend=finger||thumb?T.MathUtils.smoothstep(v*last,.85,2.52):0
+      const curl=finger?T.MathUtils.smoothstep(v*last,3.22,4.94):0
+      skinIndex.push(0,bend?boneIndex:0,curl?boneIndex+1:0,0)
+      skinWeight.push(1-bend,bend-curl,curl,0)
       return [p.x,p.y,p.z,color]
     },true,true)
     pieces.push(mesh)
@@ -88,29 +109,50 @@ function grip(hand:T.Bone) {
     const size=[.079,.084,.079,.067][i]
     const x=.251-i*.026
     loft([[x+.042,y-.202,.196],[x+.015,y-.101,.246],[x-.059,y-.009,.243],
-      [x-.17,y+lift*.33,.211],[end+.166,y+lift*.73,.166],[end+.059,y+lift,.131],
+      [x-.17,y+lift*.33,.211],[end+.166,y+lift*.73,.176],[end+.059,y+lift,.142],
       [end+.016,y+lift,.118],[end,y+lift,.115]],
       [.1,.99,1.13,1,.96,.85,.59,.045].map(k=>k*size),
       [.12,1.02,1.13,1,.99,.91,.63,.04].map(k=>k*size),true)
-    const plate=oval(hand,nail,[end+.055,y+lift,.131+size*.88],[.054,size*.64,.013])
+    const plate=oval(hand,nail,[end+.055,y+lift,.142+size*.88],[.054,size*.64,.013])
+    fingers[i].tip.attach(plate)
     plate.rotation.set(0,-.32,-lift*.62)
   }
   // Opposing thumb runs behind the device and braces the side rail.
-  loft([[.192,-.642,.209],[.352,-.521,.118],[.386,-.336,.036],
-    [.369,-.155,-.069],[.312,.001,-.131],[.273,.059,-.132]],
-    [.106,.118,.095,.08,.071,.006],[.104,.098,.093,.082,.068,.006])
-  part(hand,mergeGeometries(pieces),skin)
+  loft([[.192,-.642,.209],[.402,-.521,.152],[.446,-.336,.036],
+    [.427,-.155,-.074],[.312,.001,-.131],[.273,.059,-.132]],
+    [.106,.118,.095,.08,.071,.006],[.104,.098,.093,.082,.068,.006],false,true)
+  const geometry=mergeGeometries(pieces)
+  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinIndex,4))
+  geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(skinWeight,4))
+  const mesh=new T.SkinnedMesh(geometry,skin)
+  mesh.name='GrippingHand'
+  mesh.castShadow=mesh.receiveShadow=true
+  mesh.frustumCulled=false
+  hand.add(mesh)
+  hand.updateMatrixWorld(true)
+  mesh.bind(new T.Skeleton(bones))
   pieces.forEach(g=>g.dispose())
   const ring=finish('#bdc6c5',.4,.49)
   const band=part(hand,new T.TorusGeometry(.085,.014,7,32),ring,[-.037,-.364,.2])
+  fingers[2].base.attach(band)
   band.rotation.set(0,1.2,-.19)
+  const thumb=bones[bones.length-1]
+  return (time:number)=>{
+    fingers.forEach(({base,tip},i)=>{
+      const open=1-T.MathUtils.smoothstep(time,.21+.009*i,.323+.009*i)
+      base.rotation.y=open*(.54-i*.048)
+      base.rotation.z=(i-1.5)*open*.092
+      tip.rotation.y=.29*open
+    })
+    thumb.rotation.y=-.47*(1-T.MathUtils.smoothstep(time,.18,.328))
+  }
 }
 
 // Axial meshes point down local Y. The sleeve is knit at the cuff and
 // flares over the forearm. Soft folds taper out towards the elbow.
 function sleeve(bone:T.Bone,upper:boolean) {
-  const wool=finish('#243d4e',.81)
-  const seam=finish('#49616e',.77)
+  const wool=finish('#c9ae50',.9)
+  const seam=finish('#8c7433',.77)
   const profile=(v:number)=>upper?.37+.065*sin(PI*v)-.045*v:
     .205+.136*v+.048*sin(v*PI)+.024*sin(46*v)*Math.exp(-5*v)
   const panel=(u:number,v:number,offset=0):V3=>{
@@ -120,7 +162,7 @@ function sleeve(bone:T.Bone,upper:boolean) {
   }
   part(bone,surface(36,36,(u,v)=>panel(u,upper?v:.066+v*.934),true,true),wool)
   if(upper) return
-  const knit=finish('#142731',.87)
+  const knit=finish('#35322c',.87)
   part(bone,surface(108,8,(u,v)=>{
     const a=PI*2*u, r=.215+.009*cos(a*54)+.009*sin(PI*v)
     return [r*sin(a),-.096*v+.035,r*cos(a)]
@@ -137,13 +179,27 @@ export function makeHandset(root:T.Group) {
   hand.name='CallGrip'
   arm.name='CallShoulder'
   forearm.name='CallWrist'
-  rig.add(arm,forearm,hand)
+  const device=new T.Bone()
+  device.name='CallDevice'
+  rig.add(arm,forearm,hand,device)
   root.add(rig)
-  const pulse=phone(hand)
-  grip(hand)
+  const caseGroup=new T.Bone()
+  device.add(caseGroup)
+  const pulse=phone(caseGroup)
+  const close=grip(hand)
+  // A weighted desk stand supports the phone before the hand arrives.
+  const stand=new T.Group()
+  stand.position.set(.49,-2.054,1.61)
+  stand.rotation.y=.22
+  rig.add(stand)
+  const rubber=finish('#383835',.88)
+  part(stand,new RoundedBoxGeometry(.978,.153,.64,3,.058),rubber,[0,-.774,-.053])
+  part(stand,new RoundedBoxGeometry(.37,1.6,.09,3,.037),rubber,[0,-1.39,-.189])
+  part(stand,new RoundedBoxGeometry(.69,.12,.052,3,.025),rubber,[0,-.655,.242]).rotation.x=-.29
+  const reach=new T.Vector3()
   sleeve(arm,true)
   sleeve(forearm,false)
-  const joint=oval(rig,finish('#243d4e',.8),[0,0,0],[.355,.356,.351])
+  const joint=oval(rig,finish('#c9ae50',.8),[0,0,0],[.355,.356,.351])
   const down=new T.Vector3(0,-1,0), axis=new T.Vector3(), pole=new T.Vector3()
   const wrist=new T.Vector3(), elbow=new T.Vector3(), shoulder=new T.Vector3(1.52,-2.56,.12)
   const aim=(bone:T.Bone,from:T.Vector3)=>{
@@ -156,6 +212,20 @@ export function makeHandset(root:T.Group) {
     rig.visible=visible
     if(!visible) return
     pulse(t)
+    const pick=T.MathUtils.smoothstep(t,.08,.287)
+    const lift=T.MathUtils.smoothstep(t,.35,.68)
+    const buzz=Math.sin(t*278)*T.MathUtils.smoothstep(t,0,.024)*(1-T.MathUtils.smoothstep(t,.103,.17))
+    // Mixer caches unchanged tracks on the stand. Write vibration to
+    // the case group, never accumulate an offset on the animated bone.
+    caseGroup.position.x=.019*buzz
+    caseGroup.rotation.z=.023*buzz
+    close(t)
+    reach.set(.987*(1-pick),-.68*(1-pick),.16*Math.sin(PI*pick))
+    hand.position.copy(reach.applyQuaternion(device.quaternion)).add(device.position)
+    hand.quaternion.copy(device.quaternion)
+    hand.rotateZ(.29*(1-pick))
+    shoulder.set(1.52-.09*pick,-2.56+.083*pick+.107*lift,.12+.187*pick-.119*lift)
+    stand.position.y=-2.054-2.3*T.MathUtils.smoothstep(t,.51,.86)
     wrist.set(.201,-.89,.219).applyQuaternion(hand.quaternion).add(hand.position)
     // Two-bone solve, with an outward pole to keep the elbow clear of the
     // torso. Keep the wrist fixed in the handset's coordinate system.

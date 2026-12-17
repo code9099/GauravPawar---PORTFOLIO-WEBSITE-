@@ -4,6 +4,7 @@ export interface WorkDoc {
   banner?: string
   year?: string
   role?: string
+  question?: string
   tags?: string[]
   link?: string
   body: string
@@ -53,4 +54,3 @@ for (const path in files) {
 export function getWorkDoc(slug?: string): WorkDoc | null {
   return slug ? docs[slug] || null : null
 }
-

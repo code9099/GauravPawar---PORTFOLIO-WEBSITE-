@@ -23,8 +23,8 @@ export function hair(head:T.Group) {
         float t=uv.y, phase=guide.w;
         float wave=1.94*wind.x+phase-2.2*t;
         float flex=t*t*smoothstep(.08,1.,p.y+.23);
-        p.x+=flex*(.032*sin(wave)+.033*sin(.81*wind.x-t)+wind.y);
-        p.y+=flex*(.026*cos(wave)+.014*sin(2.67*wind.x+phase)+wind.z);
+        p.x+=flex*(.023*sin(wave)+.021*sin(.81*wind.x-t)+wind.y);
+        p.y+=flex*(.021*cos(wave)+.011*sin(2.67*wind.x+phase)+wind.z);
         p.z+=flex*.033*sin(wave*.82);
         vec4 mv=modelViewMatrix*vec4(p,1.);
         comb=uv;
@@ -42,12 +42,12 @@ export function hair(head:T.Group) {
       }
       void main(){
         vec3 n=normalize(N), view=normalize(V), tangent=normalize(T);
-        float u=comb.x+.016*sin(comb.y*5.5+comb.x*4.);
+        float u=comb.x+.025*sin(comb.y*5.5+comb.x*4.)+.009*cos(comb.y*8.2+comb.x*17.);
         // Fade subpixel filaments, leaving broad ribbons at portrait distance.
         float footprint=fwidth(u);
         float fine=1.-smoothstep(.004,.019,footprint);
         float stripe=.43*sin(u*37.)+.31*cos(u*94.)+
-          fine*(.24*sin(u*211.)+.17*sin(u*455.));
+          fine*(.32*sin(u*211.+comb.y*2.)+.21*sin(u*455.));
         float strand=1.+stripe*.54;
         float expose=smoothstep(.01,.42,comb.y);
         float rim=pow(1.-max(0.,dot(view,n)),2.8);
@@ -57,12 +57,12 @@ export function hair(head:T.Group) {
         vec3 cool=vec3(.42,.52,.57), sun=vec3(.75,.68,.59);
         float soft=sheen(tangent+.14*n,view+light,13.);
         float sharp=sheen(tangent-.24*n,view+back,46.);
-        vec3 c=vec3(.017,.015,.014)+vec3(.009,.008,.007)*n.y;
-        c+=cool*key*(.092*soft+.028)+sun*warm*(.088*sharp+.059);
+        vec3 c=vec3(.015,.011,.009)+vec3(.009,.008,.007)*n.y;
+        c+=cool*key*(.079*soft+.021)+sun*warm*(.088*sharp+.059);
         c+=vec3(.034,.03,.025)*max(n.z,0.)*sheen(tangent+.21*n,view+light,31.);
         float silk=sheen(tangent+.07*stripe*n,view+light,87.);
-        c+=vec3(.036,.039,.045)*silk*key*(.65+.35*stripe);
-        c*=strand*(.46+.54*expose);
+        c+=vec3(.031,.033,.039)*silk*key*(.65+.35*stripe);
+        c*=strand*(.37+.63*expose);
         c+=rim*(sun*warm*.19+cool*key*.16);
         gl_FragColor=vec4(max(c,vec3(.002)),1.);
       }`
@@ -76,7 +76,7 @@ export function hair(head:T.Group) {
     const guide=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)))
     const back=path[0][2]<0
     const segments=path.length*(back ? 2 : 4)
-    const angles=back || width<.025 ? 6 : width<=.095 ? 9 : 18
+    const angles=back || width<.025 ? 5 : width<=.095 ? 8 : 16
     const flow:number[]=[]
     const center=new T.Vector3(), tangent=new T.Vector3(), a=new T.Vector3(), b=new T.Vector3()
     const p=new T.Vector3(), normal=new T.Vector3()
@@ -92,8 +92,15 @@ export function hair(head:T.Group) {
       const angle=2*PI*u+.5*PI
       const r=width * Math.max(.002,sin(PI*t)) ** (t<.5 ? root : .74)
       const phi=twist*(t-.5)
-      const x=r*cos(angle),y=r*flat*sin(angle)*(1+.16*cos(5*angle+offset+t*2.4))
+      const x=r*cos(angle),y=r*flat*sin(angle)*(1+.19*cos(5*angle+offset+t*2.4)+.047*cos(angle*3+t*9.))
       p.copy(center).addScaledVector(a,x*cos(phi)-y*sin(phi)).addScaledVector(b,x*sin(phi)+y*cos(phi))
+      if(!back) {
+        // Bend the centreline and break up the silhouette without moving the roots.
+        const lobe=Math.sin(PI*t)*Math.min(width,.19)
+        p.y+=lobe*(.31*sin(offset+6.2*t)+.24*cos(t*10+offset*.5))
+        p.x+=lobe*.19*cos(8*t+offset)
+        p.z+=lobe*.23*sin(t*8+offset)
+      }
       flow.push(tangent.x,tangent.y,tangent.z,offset)
       return [p.x,p.y,p.z,undefined,u*2+offset,t]
     },true)
@@ -163,6 +170,19 @@ export function hair(head:T.Group) {
   lock([[.123,.775,.94],[-.219,.692,1.017],[-.338,.504,.946],[-.262,.394,.945]],.012,.6)
   lock([[.289,1.082,.714],[.586,1.342,.784],[.883,1.26,.62],[1.088,1.134,.497],[1.195,1.178,.363]],.027,.49)
   lock([[.418,1.054,.858],[.688,1.048,.845],[.955,.756,.572],[1.12,.764,.449]],.014,.55)
+  // Loose ends double back over the broad guides around the part.
+  lock([[.21,1.13,.69],[-.035,1.08,.93],[-.307,.976,1.056],[-.587,.988,1.015],[-.873,.893,.869],[-1.068,.647,.56],[-1.137,.694,.48]],.078,.61,-.84)
+  lock([[-.41,1.125,.898],[-.845,.982,.792],[-1.071,.683,.54],[-.972,.445,.507],[-.91,.373,.535]],.056,.43,.92)
+  lock([[.272,1.01,.719],[.114,.776,.972],[-.103,.671,1.002],[-.232,.445,.984],[-.1,.308,.989],[-.03,.354,.972]],.041,.49,.93)
+  lock([[.355,1.084,.665],[.487,1.037,.83],[.764,.88,.747],[.977,.872,.563],[1.106,.976,.534]],.049,.51,-.62)
+  for(let i=0;i<9;i++) {
+    const t=i/9
+    lock([[.27,1.16,.515],[-.117,1.47+.26*t,.65],[-.56,1.486+.32*t,.666-.25*t],
+      [-.984,1.338+.28*t,.446],[-1.207+.07*sin(i),1.373+.24*t,.356]],
+      .004+.002*cos(i),.69)
+    lock([[.124,1.19,.582],[.537,1.347+.12*t,.503],[.827,1.197+.21*t,.593],
+      [1.012,1.097+.165*t,.533],[1.155+.043*sin(i),1.118+.23*t,.371]],.004,.73)
+  }
   part(head,mergeGeometries(locks),material)
   locks.forEach(g=>g.dispose())
   return wind

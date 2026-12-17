@@ -13,7 +13,7 @@ args = parser.parse_args()
 out = Path(args.out)
 out.mkdir(parents=True, exist_ok=True)
 profile = json.loads(Path('../../specs/PROFILE.json').read_text(encoding='utf8'))
-sizes = [(1440,900),(390,844),(320,568),(768,1024),(1920,1080)]
+sizes = [(1440,900),(390,844),(320,568),(768,1024),(1920,1080),(1366,768),(360,800)]
 failures = []
 metrics = {}
 observer = """
@@ -52,16 +52,28 @@ def dialog_test(page, button, item, screenshot=None):
     dlg = page.get_by_role('dialog')
     expect(dlg).to_be_visible()
     expect(dlg.locator('h2')).to_have_text(item['title'])
-    expect(dlg.locator('h3')).to_have_count(3)
+    expect(dlg.locator('h3')).to_have_count(5)
+    expect(dlg.locator('.role')).not_to_be_empty()
     close = dlg.get_by_role('button',name='Close case study')
     expect(close).to_be_focused()
     urls = [item['url']] if item.get('url') else []
-    if 'repository' in item:
-        assert page.locator('a[href="'+item['repository']+'"]').count() == 0
+    urls.append(item['repository'])
+    if item['slug']!='anytimellm':
+        expect(dlg.locator('.links a').last).to_contain_text('collaborators only')
     assert dlg.locator('a').evaluate_all('els=>els.map(el=>el.getAttribute("href"))') == urls
     if screenshot:
-        page.wait_for_timeout(380)
+        page.wait_for_timeout(800)
         capture(page, screenshot)
+    diagram=dlg.locator('.flow button')
+    expect(diagram).to_have_count(4)
+    diagram.last.click()
+    expect(diagram.last).to_have_attribute('aria-pressed','true')
+    expect(dlg.locator('#step-detail')).not_to_be_empty()
+    if item.get('url'):
+        dlg.locator('figure img').scroll_into_view_if_needed()
+        expect(dlg.locator('figure img')).to_have_js_property('complete',True)
+        assert dlg.locator('figure img').evaluate('el=>el.naturalWidth>0')
+    close.focus()
     page.keyboard.press('Shift+Tab')
     expect(dlg.get_by_role('button',name='Back to gallery')).to_be_focused()
     page.keyboard.press('Tab')
@@ -157,10 +169,13 @@ def smoke(browser,w,h,mode):
             expect(nav.nth(2)).to_have_attribute('aria-current','step')
             expect(page.locator('.project').nth(1)).to_be_in_viewport(ratio=.95)
         reach(page,'footer',None)
-        expect(page.locator('footer').get_by_text('Get in touch')).to_be_in_viewport()
-        if w in (390,1440):
-            page.wait_for_timeout(200)
-            capture(page,name+'-contact')
+        expect(page.locator('footer h2')).to_have_text('Oh hey, it’s you.')
+        expect(page.locator('footer h2')).to_be_in_viewport()
+        expect(page.locator('.address a')).to_have_attribute('href','mailto:'+profile['links']['email'])
+        if live:
+            expect(page.locator('canvas')).to_have_attribute('data-call','hold',timeout=16000)
+        page.wait_for_timeout(650)
+        capture(page,name+'-contact')
         for key in ('github','linkedin'):
             expect(page.locator('footer a[href="'+profile['links'][key]+'"]')).to_have_count(1)
         if live:

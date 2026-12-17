@@ -2,6 +2,8 @@ export interface Project {
   title: string
   slug: string
   url?: string
+  repository:string
+  privateRepo:boolean
 }
 interface Profile {
   name: string
@@ -10,6 +12,7 @@ interface Profile {
   school: string
   degree: string
   organization: string
+  email: string
   github: string
   linkedin: string
   projects: Project[]

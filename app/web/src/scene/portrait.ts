@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { V3 } from '../data/focusPoints'
 import { finish, form, line, oval, part, surface } from './sculpt'
 import { tailor, twill } from './tailoring'
@@ -13,9 +14,9 @@ const {sin,cos,PI,abs,sign} = Math
 const squircle = (x:number) => sign(x) * abs(x)**.755
 
 function glasses(head:T.Group, silver:T.Material) {
-  const acetate = finish('#283237',.42,.21)
+  const acetate = finish('#292727',.34,.18)
   const lens = new T.MeshStandardMaterial({
-    color:'#9faeb5',transparent:true,opacity:.029,depthWrite:false,roughness:.25,
+    color:'#9faeb5',transparent:true,opacity:.039,depthWrite:false,roughness:.25,
   })
   const reflection = new T.MeshBasicMaterial({
     color:'#e8efeb',transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide,
@@ -23,11 +24,11 @@ function glasses(head:T.Group, silver:T.Material) {
   for(const s of [-1,1]) {
     function rim(a:number,r=1):V3 {
       const y = squircle(sin(a))*r, x = squircle(cos(a))*r
-      return [s*(.379+.304*x*(1+.108*y)),y*.197+.016*x-.004,.979-.094*x-.013*r*r]
+      return [s*(.379+.304*x*(1+.108*y)),y*.202+.019*x-.004,.979-.094*x-.013*r*r]
     }
     const arc = (a:number,b:number,n:number) => Array.from({length:n},(_,i)=>rim(a+(b-a)*i/(n-1)))
-    line(head,silver,arc(0,2*PI*63/64,64),.0095,0,true).castShadow=false
-    line(head,acetate,arc(-.18,PI+.33,45),.017,.18).castShadow=false
+    line(head,silver,arc(0,2*PI*63/64,64),.012,0,true).castShadow=false
+    line(head,acetate,arc(-.18,PI+.33,45),.024,.14).castShadow=false
     const glass = part(head,surface(48,8,(u,v)=>rim(u*PI*2,1-v*.999),true,s<0),lens)
     glass.castShadow=glass.receiveShadow=false
     part(head,surface(18,2,(u,v)=>{
@@ -35,7 +36,7 @@ function glasses(head:T.Group, silver:T.Material) {
       return [x,y,z+.003]
     }),reflection).castShadow=false
     line(head,silver,[[s*.679,.071,.882],[s*.779,.081,.861],[s*.83,.068,.618],
-      [s*.895,.048,.232],[s*.923,.035,-.093]],.014)
+      [s*.895,.048,.232],[s*.923,.035,-.093]],.017)
     line(head,acetate,[[s*.89,.051,.272],[s*.925,.042,.048],[s*.931,.004,-.094],[s*.908,-.158,-.208]],.024)
     const hinge=oval(head,acetate,[s*.69,.073,.872],[.057,.024,.02])
     hinge.rotation.y=s*.21
@@ -47,18 +48,20 @@ function glasses(head:T.Group, silver:T.Material) {
     line(head,silver,[[s*.098,-.068,1.058],[s*.107,-.087,1.003],[s*.092,-.125,.95]],.006)
     oval(head,lens,[s*.096,-.122,.968],[.024,.048,.023]).castShadow=false
   }
-  line(head,silver,[[-.073,.035,1.059],[-.048,.067,1.077],[0,.078,1.086],[.048,.067,1.077],[.073,.035,1.059]],.0125)
+  line(head,silver,[[-.073,.035,1.059],[-.048,.067,1.077],[0,.078,1.086],[.048,.067,1.077],[.073,.035,1.059]],.016)
 }
 
 function jacket(root:T.Group) {
   const neck = finish('#9a553a'), knit=finish('#16232b',.85)
-  const wool=finish('#243d4e',.93), lapel=finish('#304a59',.9), edge=finish('#465d66',.89)
+  const study=import.meta.env.DEV ? new URLSearchParams(location.search).get('study') : null
+  const coat=study==='paper'?'#b64b37':study==='butter'?'#364550':'#e4cb67'
+  const wool=finish(coat,.93),lapel=finish(coat,.9),edge=finish(coat,.89)
   wool.map=lapel.map=twill()
-  form(root,neck,[[.654,-2.035,.51],[.502,-1.606,.48],[.428,-1.25,.45],[.496,-.815,.516]],-.05)
+  form(root,neck,[[.654,-2.035,.51],[.502,-1.606,.48],[.461,-1.25,.463],[.496,-.815,.516]],-.05)
   form(root,knit,[[1.85,-4.3,.886],[1.566,-2.615,.781],[1.097,-2.112,.65],[.596,-1.884,.552],
     [.529,-1.631,.505],[.516,-1.496,.493],[.46,-1.477,.459]],-.028)
   form(root,knit,[[.536,-1.864,.519],[.585,-1.769,.557],[.552,-1.583,.537],[.534,-1.475,.518],[.48,-1.468,.48]],-.026)
-  const cord=finish('#21333c',.94)
+  const cord=finish('#302e29',.94)
   part(root,surface(156,10,(u,v)=>{
     const a=u*PI*2
     const r=.556+.011*cos(78*a)+.034*sin(PI*v)-.025*v
@@ -74,7 +77,9 @@ function jacket(root:T.Group) {
     const r=cloth.getPoint(v)
     const open=T.MathUtils.smoothstep(v,.29,1)
     const a=.67*open+(PI-.67*open)*u
-    const crease=.045*sin(a*8+2*v)*sin(a)*Math.max(0,1-v*1.5)
+    const crease=.057*sin(a*8+2*v)*sin(a)*Math.max(0,1-v*1.5)
+      +.041*Math.exp(-((a-1.01)**2)*11)*sin(42*v+6*a+s)*Math.max(0,1-v)
+      +.019*Math.sin(24*a-4*v+s)*Math.exp(-((v-.44)**2)*37)*sin(a)
     return [s*(r.x+offset+crease)*sin(a),
       r.y-.17*(1-u)**7*open,(r.z+offset+crease)*cos(a)-.055]
   }
@@ -85,7 +90,7 @@ function jacket(root:T.Group) {
         const t=collar?.625+.375*v:.625*v
         const j=Math.min(199,Math.floor(t*200))
         const along=T.MathUtils.lerp(lengths[j],lengths[j+1],t*200-j)
-        const seam=.18*Math.exp(-Math.abs(t-.625)*90)+.22*Math.exp(-u*150)
+        const seam=.31*Math.exp(-Math.abs(t-.625)*77)+.22*Math.exp(-u*150)
         const tone=new T.Color().setScalar(1-seam)
         return [...panel(s,u,t),tone,u*(collar?4:6.5),along*1.58]
       },false,s<0),collar?lapel:wool)
@@ -113,6 +118,37 @@ function jacket(root:T.Group) {
   return patch
 }
 
+// Only bake opaque, fixed siblings with identical material and shadow flags.
+// Preserve separate pivots, numbered morph targets, patches and instance batches.
+function batchStatic(parent:T.Group) {
+  const batches=new Map<string,T.Mesh[]>()
+  for(const child of parent.children) {
+    if(!(child instanceof T.Mesh) || child instanceof T.InstancedMesh ||
+      Array.isArray(child.material) || child.name || child.morphTargetInfluences || child.material.transparent ||
+      child.material.vertexColors || child.material.isShaderMaterial) continue
+    const key=[child.material.uuid,child.castShadow,child.receiveShadow].join('/')
+    const group=batches.get(key)??[]
+    group.push(child)
+    batches.set(key,group)
+  }
+  for(const batch of batches.values()) {
+    if(batch.length<2) continue
+    const first=batch[0]
+    if(Array.isArray(first.material)) continue
+    const geometry=mergeGeometries(batch.map(mesh=>{
+      mesh.updateMatrix()
+      return mesh.geometry.applyMatrix4(mesh.matrix)
+    }))
+    const merged=part(parent,geometry,first.material)
+    merged.castShadow=first.castShadow
+    merged.receiveShadow=first.receiveShadow
+    for(const child of batch) {
+      parent.remove(child)
+      child.geometry.dispose()
+    }
+  }
+}
+
 export function sculpt() {
   const root=new T.Group(), head = new T.Group()
   head.name='Portrait'
@@ -121,12 +157,17 @@ export function sculpt() {
   head.position.y=.75
   pivot.add(head)
   root.add(pivot,coat)
-  const silver=finish('#899799',.42,.38)
+  const silver=finish('#696c68',.38,.44)
   const {eyes,expression}=face(head)
   const wind=hair(head)
-  glasses(head,silver)
+  const frames=new T.Group()
+  head.add(frames)
+  glasses(frames,silver)
   const patch=jacket(coat)
+  batchStatic(frames)
+  batchStatic(coat)
+  batchStatic(head)
   const signal=threadTrace(root,head,patch)
   const contact=contactRig(root,pivot)
-  return {scene:root,contact,animate:performanceRig(pivot,coat,eyes,wind,signal,expression)}
+  return {scene:root,contact,animate:performanceRig(pivot,coat,eyes,frames,wind,signal,expression)}
 }

@@ -10,8 +10,10 @@ const profile = {
   school: source.education.institution,
   degree: source.education.degree,
   organization: source.experience[0].organization,
-  // Both supplied repository URLs require collaborator access.
-  projects: source.projects.map(({ title, slug, url }) => ({ title, slug, url })),
+  // Owner requested the team links with explicit access labels.
+  projects: source.projects.map(({ title, slug, url, repository }) =>
+    ({ title, slug, url, repository, privateRepo:slug!=='anytimellm' })),
+  email: source.links.email,
   github: source.links.github,
   linkedin: source.links.linkedin,
 }

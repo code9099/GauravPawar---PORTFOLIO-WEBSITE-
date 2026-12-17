@@ -107,6 +107,7 @@ export function release(scene: T.Group) {
   const meshes = new Set<T.BufferGeometry>()
   scene.traverse(o => {
     if (!(o instanceof T.Mesh || o instanceof T.Line)) return
+    if(o instanceof T.SkinnedMesh) o.skeleton.dispose()
     if(o instanceof T.InstancedMesh) o.dispose()
     meshes.add(o.geometry)
     for (const material of Array.isArray(o.material) ? o.material : [o.material]) materials.add(material)

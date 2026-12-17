@@ -5,9 +5,9 @@
 <clipPath id="clip"><use href="#vase"/></clipPath>
 <path id="wave" d="M-50 260Q170 36 436 259T1050 230" stroke-width="1.8" fill="none"/>
 <g id="loom"><use href="#wave" y="0"/><use href="#wave" y="6"/><use href="#wave" y="12"/><use href="#wave" y="18"/><use href="#wave" y="24"/><use href="#wave" y="30"/><use href="#wave" y="36"/><use href="#wave" y="42"/><use href="#wave" y="48"/><use href="#wave" y="54"/><use href="#wave" y="60"/><use href="#wave" y="66"/><use href="#wave" y="72"/><use href="#wave" y="78"/><use href="#wave" y="84"/><use href="#wave" y="90"/><use href="#wave" y="96"/><use href="#wave" y="102"/></g>
-<g id="leaf"><path d="M500 353Q419 256 500 187Q581 256 500 353Z" fill="#eee0bd"/><path d="M500 350V211" stroke="#8a4939" stroke-width="4"/></g>
+<g id="leaf"><path d="M500 353Q419 256 500 187Q581 256 500 353Z" fill="#f1da6a"/><path d="M500 350V211" stroke="#8a4939" stroke-width="4"/></g>
 </defs>
-<path fill="#bb7460" d="M0 0H1000V560H0Z"/>
+<path fill="#ba5946" d="M0 0H1000V560H0Z"/>
 
 <use href="#loom" stroke="#e5b89c"/>
 <use href="#loom" transform="translate(1000 -16) scale(-1 1)" stroke="#f1debb"/>

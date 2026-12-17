@@ -2,6 +2,8 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Color, MathUtils, type DirectionalLight, type Vector4 } from 'three'
 
+const study=import.meta.env.DEV ? new URLSearchParams(location.search).get('study') : null
+const tint=study==='paper'?'vec3(.934,.913,.854)':study==='butter'?'vec3(.90,.818,.52)':'vec3(.731,.79,.813)'
 // A seamless sweep lit from a high window. Paint in display values first,
 // then convert to the same linear working space as the portrait.
 const sweep = `
@@ -29,13 +31,13 @@ const sweep = `
     float window=uv.x+.36*uv.y-.08*page;
     float sky=smoothstep(.15,1.12,window);
     float flag=smoothstep(.61,.97,window)-smoothstep(.99,1.45,window);
-    vec3 blue=mix(vec3(.476,.593,.661),vec3(.718,.789,.809),.19+.59*uv.y);
-    blue+=.045*sky-.081*flag;
-    vec3 ivory=mix(vec3(.779,.803,.775),vec3(.942,.916,.852),uv.x+.05);
-    vec3 ink=mix(vec3(.344,.442,.496),vec3(.134,.216,.264),smoothstep(.16,.89,uv.x));
+    vec3 blue=${tint}+(.106*uv.y-.055);
+    blue+=.036*sky-.067*flag;
+    vec3 ivory=mix(vec3(.792,.834,.842),vec3(.96,.94,.885),uv.x+.05);
+    vec3 ink=mix(vec3(.356,.399,.407),vec3(.144,.168,.186),smoothstep(.16,.89,uv.x));
     ink+=.105*stacked*(uv.y-.3);
     vec3 stock=mix(mix(blue,ivory,paper),ink,slate);
-    vec3 clay=mix(vec3(.924,.902,.847),vec3(.767,.531,.458),smoothstep(.35,1.31,window)*(.35+.43*answer));
+    vec3 clay=mix(vec3(.951,.937,.894),vec3(.862,.752,.346),smoothstep(.35,1.31,window)*(.35+.43*answer));
     stock=mix(stock,clay,contact);
     // Soft reflected light, a broad sweep of shade and two scales of paper tooth.
     float shade=smoothstep(.03,.45,uv.y+.18*uv.x);
@@ -62,9 +64,9 @@ export default function Env({compact,stacked,sky}:EnvProps) {
         vertexShader={`varying vec2 v;
           void main(){v=uv; gl_Position=vec4(position.xy,1.,1.);}`}/>
     </mesh>
-    <hemisphereLight args={['#edf6ff','#ccc2b9',1.39]} />
+    <hemisphereLight args={['#edf6ff','#ded0be',1.45]} />
     {/* The key is split into a shadowed centre and a wrap from the window edge. */}
-    <directionalLight color="#fff3e6" position={[-3.8,5.6,5.7]} intensity={1.94} castShadow
+    <directionalLight color="#fff4ea" position={[-3.8,5.6,5.7]} intensity={1.89} castShadow
       shadow-mapSize={[resolution,resolution]} shadow-normalBias={.012} shadow-bias={-.00021}
       shadow-intensity={.39} shadow-radius={5.8}
       shadow-camera-left={-2.7} shadow-camera-right={2.7} shadow-camera-top={2.7} shadow-camera-bottom={-3.6} />

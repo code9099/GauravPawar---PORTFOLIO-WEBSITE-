@@ -2,7 +2,7 @@ import * as T from 'three'
 import { finish, part, surface } from './sculpt'
 
 const { lerp, smoothstep, clamp } = T.MathUtils
-const { abs, pow, sin, PI } = Math
+const { abs, pow, sin, cos, PI } = Math
 
 // The eye surface shrinks into the lash line during a blink. Project the iris
 // in head space after morphing so it stays round, even through a half blink.
@@ -34,7 +34,7 @@ function cornea(side:number) {
         return 1.-smoothstep(.65,1.2,d);
       }
       void main(){
-        vec2 p=(eye-gaze)/.096;
+        vec2 p=(eye-gaze)/.091;
         p.x *= 1.+abs(gaze.x)*.85;
         float r=length(p);
         float aa=max(fwidth(r)*.65,.012);
@@ -48,7 +48,7 @@ function cornea(side:number) {
         float ring=.622+.032*ridge+.018*sin(a*13.);
         iris+=vec3(.14,.094,.04)*light*(1.-smoothstep(.012,.08+aa,abs(r-ring)));
         iris=mix(iris,vec3(.087,.05,.083),smoothstep(.805,.956,r));
-        iris=mix(vec3(.052,.033,.057),iris,smoothstep(.46-aa,.46+aa,r));
+        iris=mix(vec3(.052,.033,.057),iris,smoothstep(.495-aa,.495+aa,r));
         float x=abs(aperture.x*2.-1.);
         vec3 sclera=mix(vec3(.906,.846,.774),vec3(.68,.37,.294),x*x*x);
         vec3 c=mix(iris,sclera,smoothstep(.98-aa,.98+aa,r));
@@ -59,8 +59,8 @@ function cornea(side:number) {
         vec2 h=p+gaze*3.6+view.xy*.29;
         h.y-=h.x*.27;
         c+=vec3(.095,.128,.196)*oval(h-vec2(.08,.555),vec2(1.13,.48));
-        c+=vec3(.836,.805,.748)*oval(h-vec2(-.25,.31),vec2(.147,.132));
-        c+=vec3(.46,.51,.58)*oval(h-vec2(.025,.36),vec2(.053,.061));
+        c+=vec3(.836,.805,.748)*oval(h-vec2(-.25,.31),vec2(.135,.119));
+        c+=vec3(.46,.51,.58)*oval(h-vec2(.025,.36),vec2(.069,.053));
         c+=vec3(.34,.252,.17)*oval(h-vec2(.51,-.44),vec2(.075,.109));
         gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
       }`
@@ -87,9 +87,9 @@ export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>nu
   function section(u:number,closed:boolean) {
     const t=2*u-1, arc=pow(Math.max(0,1-pow(abs(t),1.82)),.89)
     const x=.346+.211*t
-    const center=.023*t-.009
-    const top=center+(.081+side*.002)*arc*(1-.25*t)
-    const bottom=center-.059*arc*(1+.28*t)
+    const center=.02*t-.007+.002*side
+    const top=center+(.081+side*.005)*arc*(1-.25*t)
+    const bottom=center-.056*arc*(1+.28*t)
     const seam=lerp(bottom,top,.185)
     return {x,arc,top:closed?seam:top,bottom:closed?seam:bottom}
   }
@@ -129,13 +129,13 @@ export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>nu
     return [side*x,y,depth(x,y)+(closed?.004:.009)+arc*(closed?.027:.033)]
   },false,side<0))
 
-  const brow=surface(40,7,(u,v)=>{
+  const brow=surface(78,7,(u,v)=>{
     const x=.128+.538*u
-    const arch=.203+.046*smoothstep(u,0,.6)+.046*sin(u*PI)-.051*smoothstep(u,.66,1)+side*.009
-    const w=.092*pow(sin(PI*u),.32)*(1-.68*smoothstep(u,.47,1))
+    const arch=.203+.046*smoothstep(u,0,.6)+(.046+.011*side)*sin(u*PI)-.051*smoothstep(u,.66,1)+side*.009
+    const w=(.081+.006*sin(94*u+v*3)+.004*cos(47*u))*pow(sin(PI*u),.37)*(1-.68*smoothstep(u,.47,1))
     const y=arch+w*(v-.4)
     const strength=pow(sin(PI*u),.42)
-    const tone=new T.Color('#231e1c').lerp(new T.Color('#402c22'),v*.45+.14*sin(98*u))
+    const tone=new T.Color('#231e1c').lerp(new T.Color('#402c22'),v*.45+.21*sin(151*u-7*v))
     return [side*x,y,depth(x,y)+.007+strength*(.014+.021*sin(PI*v)),tone]
   },false,side<0)
   const velvet=finish('#ffffff',.84)
@@ -147,6 +147,6 @@ export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>nu
     const closure=lerp(clamp(.049+pitch*.68-interest*.033,0,.19),1,blink)
     for(const mesh of moving) mesh.morphTargetInfluences![0]=closure
     shell.uniforms.gaze.value.set(yaw*.213+driftX,-pitch*.125+driftY)
-    browMesh.position.y=(side===1?.024:.012)*interest-.009*blink-.04*pitch
+    browMesh.position.y=(side===1?.036:.019)*interest-.009*blink-.04*pitch
   }
 }

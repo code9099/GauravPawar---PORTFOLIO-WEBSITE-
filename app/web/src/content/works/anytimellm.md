@@ -1,15 +1,23 @@
 ---
 banner: works/anytimellm.svg
-tags: [Conversational AI, WhatsApp]
+tags: [Conversational AI, SaaS]
+role: Founder & Full-Stack AI Engineer
+question: Can a WhatsApp conversation become an order?
 ---
-## A question about stock
+## The problem
 
-“Do you have this in blue?” sounds simple. To answer, a shop needs to identify the product, check the right variant and know what is still available.
+“Do you have this in blue?” asks for more than a fluent reply. The answer depends on a particular shop’s catalogue, current stock and what the customer meant by “this.”
 
-## From message to catalogue
+I founded, built and deployed AnytimeLLM so businesses can answer product questions, process orders and hand uncertain conversations to a person on WhatsApp.
 
-AnytimeLLM connects a shop’s WhatsApp conversations to its catalogue. A customer can ask about a product in ordinary language. The system looks up the relevant details and can carry the conversation through to an order.
+## What I built
 
-## When to hand over
+I integrated the WhatsApp Business APIs, designed the LLM orchestration and built knowledge ingestion, retrieval and order workflows. I also built the onboarding flows, dashboards and analytics.
 
-A question about an unfamiliar product and a complaint about an existing order need different responses. The handoff to a person gives the shop a way to handle uncertain or sensitive conversations.
+A product variant needs a structured lookup. A return policy needs a relevant passage from the shop’s knowledge base. I used intent classification to choose the context, SQL for catalogue queries and retrieval-augmented generation for documents. I added confidence-based escalation so a person can take over.
+
+Keeping business data separate was critical. I worked on authentication, tenant isolation, secure webhooks and API security across the shared platform.
+
+## From deployment to customers
+
+I handled customer acquisition, product positioning, pricing negotiations and onboarding. The live service has paying customers and generates revenue. In optimized workflows I observed sub-second inference. That measurement covers inference alone, separate from total WhatsApp response time.

@@ -20,14 +20,48 @@ export function blinkAt(seconds:number,offset=0) {
   return 0
 }
 
+export type Mood='Idle'|'Curious'|'Focused'|'Surprised'|'Working'|'AnsweringPhone'|'ContactIdle'
+type Expression={brow:number; tilt:number; smile:number; lean:number}
+const poses:Record<Mood,Expression>={
+  Idle:{brow:.08,tilt:0,smile:.16,lean:0},
+  Curious:{brow:.62,tilt:.039,smile:.31,lean:-.017},
+  Focused:{brow:-.13,tilt:-.013,smile:.08,lean:.017},
+  Surprised:{brow:1.22,tilt:.04,smile:.52,lean:-.038},
+  Working:{brow:.22,tilt:-.028,smile:.37,lean:.021},
+  AnsweringPhone:{brow:.44,tilt:0,smile:.05,lean:.01},
+  ContactIdle:{brow:.37,tilt:-.008,smile:.95,lean:0},
+}
+
+// A single writer for each channel. Contact owns the neck parent and
+// takes priority over hover and the short wink. The lids can still blink.
+export function moodFor(frame:number,contact:boolean,call:number,wink:number,looking:boolean):Mood {
+  if(contact) return call<.16?'Surprised':call<.8?'AnsweringPhone':'ContactIdle'
+  if(frame>168) return 'Working'
+  if(frame>19) return 'Focused'
+  if(wink<.62) return 'Surprised'
+  return looking?'Curious':'Idle'
+}
+
 export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<typeof makeEye>[],
-  wind:T.Vector3, signal:(frame:number,t:number)=>void, expression:(value:number)=>void) {
+  glasses:T.Group, wind:T.Vector3, signal:(frame:number,t:number)=>void, expression:(value:number)=>void) {
+  const face={...poses.Idle}
   let yaw=0, pitch=0, attention=0, lag=0, bob=0
   const lastShadow=new T.Vector3(1,1,1)
-  return (t:number, dt:number, frame:number, pointer:T.Vector2, looking:boolean, call:number)=>{
+  return (t:number, dt:number, frame:number, pointer:T.Vector2, looking:boolean, call:number,mood:Mood,wink:number)=>{
+    const target=poses[mood]
+    face.brow=damp(face.brow,target.brow,9,dt)
+    face.tilt=damp(face.tilt,target.tilt,5.1,dt)
+    face.smile=damp(face.smile,target.smile,6.3,dt)
+    face.lean=damp(face.lean,target.lean,5.6,dt)
+    const squint=smoothstep(wink,.08,.216)*(1-smoothstep(wink,.34,.62))
+    // A slight nod lets the frames settle on the bridge in the close-up.
+    const nudge=smoothstep(frame,26,42)*(1-smoothstep(frame,43,55))
+    glasses.position.y=.023*nudge
+    glasses.rotation.x=-.018*nudge
+    glasses.rotation.z=.007*nudge
     const settle=smoothstep(call,.58,.83)
-    const check=smoothstep(call,0,.24)*(1-smoothstep(call,.4,.67))
-    expression(smoothstep(call,.48,.85)*(.83+.09*sin(t*2.1)))
+    const check=smoothstep(call,.01,.16)*(1-smoothstep(call,.47,.735))
+    expression(clamp(face.smile+.25*squint+.048*sin(t*1.61),0,1))
     // A softer performance for macro shots keeps the eye in the focal plane.
     const wide=1-smoothstep(frame,0,43)+smoothstep(frame,151,201)
     const weight=(.42+.58*wide)*(1-.7*settle)
@@ -40,8 +74,8 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     yaw=damp(yaw,pointer.x*.071,3.7,dt)
     pitch=damp(pitch,-pointer.y*.039,3.35,dt)
     const turn=weight*(yaw+.022*sin(t*.84)+.014*sin(.43*t+.28))
-    const nod=weight*(pitch+.012*sin(1.49*t-.75)+.009*sin(.72*t))
-    pivot.rotation.set(nod,turn,weight*(.016*sin(.76*t-.36)-yaw*.28),'YXZ')
+    const nod=weight*(pitch+face.lean+.006*sin(.52*t)*sin(t*1.18)+.043*nudge+.012*sin(1.49*t-.75)+.009*sin(.72*t))
+    pivot.rotation.set(nod,turn,weight*(face.tilt+.016*sin(.76*t-.36)-yaw*.28),'YXZ')
     pivot.position.y=rise*.51
 
     lag=damp(lag,turn,3.1,dt)
@@ -54,10 +88,10 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     const rest=1-.78*attention
     const dx=T.MathUtils.lerp(sin(step*4.69),sin((step+1)*4.69),blend)*.011*rest
     const dy=T.MathUtils.lerp(sin(step*2.31),sin((step+1)*2.31),blend)*.005*rest
-    const lift=exp(-(((t%8.1)-3.45)**2)/.93)*.74+attention*.23+check*.55+.35*settle
+    const lift=exp(-((sin(t*.451+.4*sin(.18*t))-.94)**2)/.03)*.49+face.brow-.28*squint
     const shut=blinkAt(t)
-    for(let i=0;i<eyes.length;i++) eyes[i](i?blinkAt(t,.009):shut,lift,
-      dx-turn*.16+.018*check+.01*settle,dy+nod*.103-.023*check)
+    for(let i=0;i<eyes.length;i++) eyes[i](i?Math.max(squint,blinkAt(t,.009)):shut,lift,
+      dx-turn*.16+.022*check+.007*settle,dy+nod*.103-.037*check)
 
     signal(frame,t)
 

@@ -1,15 +1,19 @@
 ---
 banner: works/janconnect.svg
 tags: [Civic technology, Full stack]
+role: Full-Stack Project Contributor
+question: What happens after a resident reports a problem?
 ---
-## What happened to my report?
+## A report people can follow
 
-When a resident reports a damaged road, submitting a photo is just the first step. The next question is whether anyone has responded.
+A photo of a damaged road is useful when neighbours can find the same issue and see what happened next. Our team built JanConnect for reporting, prioritizing and tracking local issues.
 
-## A shared view of an issue
+## My part in the reporting flow
 
-JanConnect pairs a description with a photo. Neighbours can find the report in a community feed and upvote it. The person who filed it can follow the status of that same report.
+I developed the citizen reporting workflow, worked on photo uploads and geolocation, and integrated the frontend and backend. I implemented authentication and data validation with Supabase.
 
-## Keeping the record consistent
+The engineering challenge was to connect the submitter’s view with the community view. The location and photo identify the issue, neighbours help prioritize it, and status changes need to stay visible to the people following it. I contributed to both prioritization and tracking.
 
-A road repair can matter to an entire neighbourhood. If the report changes, a resident checking their own history and a neighbour reading the feed should see the same status. That makes the report itself the link between a personal update and the public conversation.
+## Team outcome
+
+We built a functional reporting and tracking platform. A resident can submit an issue with a photo and location, then follow its status alongside community feedback.

@@ -13,7 +13,7 @@ export function monogram(parent:T.Object3D,width:number,stitched=true) {
   ctx.lineWidth=stitched?4.65:3.4
   ctx.lineCap='round'
   ctx.lineJoin='round'
-  ctx.strokeStyle=stitched?'#f3e6cf':'#eae5d8'
+  ctx.strokeStyle=stitched?'#24292b':'#eae5d8'
   ctx.stroke(new Path2D(signature))
   if(stitched) {
     ctx.globalCompositeOperation='source-atop'

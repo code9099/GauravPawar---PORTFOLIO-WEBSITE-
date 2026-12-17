@@ -3,6 +3,24 @@ import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-mot
 import { projects, type Work } from '../data/works'
 import { useStore } from '../store'
 
+import { architecture } from '../data/architecture'
+
+function Architecture({slug}:{slug:string}) {
+  const {stack,steps,capture,caption}=architecture[slug]
+  const [selected,select]=useState(0)
+  return <section className="architecture" aria-label="Technical architecture">
+    <h3>How it works</h3>
+    <div className="flow" role="group" aria-label="Explore the workflow">
+      {steps.map(([name],i)=><button key={name} type="button" aria-pressed={selected===i}
+        aria-controls="step-detail" onClick={()=>select(i)}>{name}</button>)}
+    </div>
+    <p id="step-detail" aria-live="polite">{steps[selected][1]}</p>
+    <h3>Technology stack</h3>
+    <p>{stack}</p>
+    {capture && <figure><img src={import.meta.env.BASE_URL+'works/'+capture} width="1440" height="900" loading="lazy" alt={caption}/><figcaption>{caption}</figcaption></figure>}
+  </section>
+}
+
 const Markdown = lazy(() => import('react-markdown'))
 
 function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Work)=>void}) {
@@ -47,11 +65,13 @@ function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Wo
       <div key={'copy-'+work.slug} className="copy">
         <div className="label">{work.tags.join('  /  ')}</div>
         <h2 id="work-title" aria-live="polite">{work.title}</h2>
+        <p className="role">{work.role}</p>
         <Suspense fallback={<p>Loading case study…</p>}>
           <Markdown skipHtml allowedElements={['h2','p','strong','em','ul','li']} components={{h2:({children}) => <h3>{children}</h3>}}>
             {work.body}
           </Markdown>
         </Suspense>
+        <Architecture slug={work.slug}/>
         <button className="next-case" onClick={()=>{
           const dialog=ref.current!
           dialog.scrollTop=0
@@ -62,7 +82,8 @@ function Detail({work,close,show}:{work: Work; close: () => void; show: (work:Wo
           <span className="label">Next project</span>{next.title}<span aria-hidden>→</span>
         </button>
         <div className="links">
-          {work.url && <a href={work.url} target="_blank" rel="noopener noreferrer">Visit website ↗</a>}
+          {work.url && <a href={work.url} target="_blank" rel="noopener noreferrer">{work.slug==='zariya'?'Visit marketplace (sign-in)':'Visit website'} ↗</a>}
+          <a href={work.repository} target="_blank" rel="noopener noreferrer">{work.privateRepo?'GitHub (private · collaborators only)':'GitHub'} ↗</a>
           <button className="return" onClick={close}>Back to gallery</button>
         </div>
       </div>
@@ -138,12 +159,12 @@ export default function Works() {
     <div className="wk-gallery" ref={gallery} style={still ? {} : {height:'calc(100dvh + '+range+'px)'}}>
       <div className="sticky">
         <motion.div className="index" style={still ? {opacity:1} : {opacity:fade,pointerEvents:accessible}}>
-          <h2 id="works-title">Selected <em>work</em></h2>
+          <h2 id="works-title"><small>03 / 04</small>Selected <em>experiments</em></h2>
           {projects.map((project,i) => <button key={project.slug} aria-haspopup="dialog" onClick={() => setActive(project)}
             onFocus={e => {
               if (e.currentTarget.matches(':focus-visible') && !still) gallery.current?.scrollIntoView({behavior:'instant'})
             }}>
-            <span className="label">0{i+1}</span>{project.title}
+            <span className="label">0{i+1}</span><strong>{project.title}{!i && <small>Flagship · Founder &amp; Full-Stack AI Engineer</small>}</strong>
             <img src={project.cover} alt="" loading="lazy" />
             <span aria-hidden>↗</span>
           </button>)}
@@ -154,8 +175,9 @@ export default function Works() {
             aria-label={'Read case study for '+project.title} aria-haspopup="dialog"
             onClick={() => setActive(project)}
             onFocus={e => reveal(e.currentTarget)}>
-            <span className="label">0{i+1} &nbsp; / &nbsp; {project.tags[0]}</span>
+            <span className="label">0{i+1} &nbsp; / &nbsp; {i===0?'Flagship · '+project.tags[0]:project.tags[0]}</span>
             <span className="project-title">{project.title}</span>
+            <span className="project-question">{project.question}</span>
             <span className="art"><img src={project.cover} alt="" loading="lazy"/></span>
             <span className="read">Read case study <span aria-hidden>↗</span></span>
           </button>)}

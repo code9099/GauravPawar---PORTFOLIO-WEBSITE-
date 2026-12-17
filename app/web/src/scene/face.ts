@@ -11,7 +11,7 @@ const bell = (x:number,y:number) => exp(-x*x-y*y)
 // the same function for the lips, brows and lids so they hug the cheeks in profile.
 const sections = [
   [-1.245,.002,.002,.35],[-1.215,.214,.26,.35],[-1.134,.391,.476,.311],
-  [-.987,.569,.617,.188],[-.817,.702,.681,.128],[-.59,.772,.756,.078],
+  [-.987,.554,.626,.188],[-.817,.695,.695,.128],[-.59,.792,.756,.078],
   [-.36,.844,.81,.047],[-.19,.866,.854,.006],[.12,.842,.887,-.013],
   [.43,.851,.891,-.017],[.75,.84,.873,-.042],[1.03,.69,.75,-.045],
   [1.2,.422,.49,-.061],[1.3,.002,.002,-.07],
@@ -34,24 +34,25 @@ function faceZ(x:number,y:number, section=slice(y)) {
   const base = z + d * sqrt(Math.max(0,1-r*r)) * (1 + .22*r*r)
   const brow = .043*bell((ax-.34)/.29,(y-.225)/.10)
   const socket = -.069*bell((ax-.345)/.235,(y-.009)/.14)
-  const cheek = .047*bell((ax-.49)/.284,(y+.252)/.19)
-  const nose = .138*bell(x/.106,(y+.175)/.379) + .168*bell(x/.132,(y+.333)/.136)
+  const cheek = (.060+.013*x)*bell((ax-.49)/.284,(y+.252+.023*x)/.19)
+    -.024*bell((ax-.567)/.163,(y+.574)/.15)
+  const nose = .138*bell(x/.106,(y+.175)/.379) + .181*bell(x/.14,(y+.333)/.136)
     + .078*bell((ax-.121)/.065,(y+.385)/.077) - .04*bell(x/.153,(y+.49)/.056)
-  const mouth = .048*bell(x/.316,(y+.678)/.156) - .014*bell((ax-.289)/.075,(y+.605)/.073)
+  const mouth = .008*bell((ax-.047)/.026,(y+.543)/.097) + .048*bell(x/.316,(y+.678)/.156) - .014*bell((ax-.289)/.075,(y+.605)/.073)
   const jaw = .067*bell(x/.336,(y+1.014)/.168) - .037*bell(x/.178,(y+.818)/.07)
   return base + (brow+socket+cheek+nose+mouth+jaw)*(1-smoothstep(ax,.71,.83))
 }
 
 function complexion(x:number,y:number) {
   const ax=abs(x)
-  const color = new T.Color('#b77153')
-  const pink = .405*bell((ax-.54)/.215,(y+.337)/.175) + .4*bell(ax/.127,(y+.388)/.109)
-  color.lerp(new T.Color('#c26150'),pink)
+  const color = new T.Color('#bc7656')
+  const pink = (.52+.1*x)*bell((ax-.5)/.244,(y+.32)/.172) + .53*bell(ax/.151,(y+.388)/.127)
+  color.lerp(new T.Color('#bb5344'),pink)
   const bounce=.23*bell((ax-.46)/.235,(y+.19)/.095)+.14*bell(ax/.096,(y+.2)/.29)
   color.lerp(new T.Color('#edab87'),bounce)
   const beardEdge = hairline(ax)
-  const beard = (1-smoothstep(y,beardEdge-.13,beardEdge+.06)) * (.77+.18*smoothstep(-y,.755,1.12))
-  const moustache=.59*bell((ax-.168)/.163,(y+.543+.11*ax)/.048)
+  const beard = (1-smoothstep(y,beardEdge-.13,beardEdge+.06)) * (.56+.31*smoothstep(-y,.755,1.12))
+  const moustache= .48*bell((ax-.168)/.163,(y+.543+.11*ax)/.048)
   color.lerp(new T.Color('#2c2524'),beard+moustache)
   const shadow = .31*bell((ax-.345)/.275,(y-.057)/.178) + .34*bell(ax/.211,(y+.459)/.044)
     + .22*bell(ax/.226,(y+.813)/.069) + .13*bell(ax/.29,(y+.562)/.063)
@@ -77,7 +78,7 @@ function stubble() {
     brush.arc((.5+theta/(2*PI))*c.width,Math.acos((y-.0275)/1.2725)/PI*c.height,.37+rand()*1.21,0,2*PI)
     brush.fill()
   }
-  for(let j=0;j<8000;j++) {
+  for(let j=0;j<12800;j++) {
     const y=-1.24+rand()*1.13, theta=(rand()-.5)*3.58
     const ax=abs(slice(y)[0]*sin(theta))
     const t=abs(theta)
@@ -86,7 +87,7 @@ function stubble() {
     const a=(lower*.79+upper*.9)*(1-smoothstep(t,1.22,1.78))
     if(a<.03) continue
     const px=(.5+theta/(2*PI))*c.width, py=Math.acos((y-.0275)/1.2725)/PI*c.height
-    brush.strokeStyle='rgba(22,12,31,'+a*(.27+.72*rand())+')'
+    brush.strokeStyle='rgba(22,12,31,'+a*(.29+.71*rand())+')'
     brush.lineWidth=.58+.88*rand()
     brush.beginPath(); brush.moveTo(px,py)
     brush.lineTo(px+Math.sign(theta)*(upper>lower?1.5:-1)*(1+rand()),py+1.1+rand()*2)
@@ -96,10 +97,10 @@ function stubble() {
 }
 
 export function face(head:T.Group) {
-  const skin=finish('#ffffff',.8)
+  const skin=finish('#ffffff',.74)
   skin.vertexColors=true
   skin.map=stubble()
-  const geometry=surface(176,124,(u,v)=>{
+  const geometry=surface(152,110,(u,v)=>{
     const theta=(u-.5)*PI*2
     const y=lerp(-1.245,1.3,.5-.5*cos(PI*v))
     const section=slice(y)
@@ -127,7 +128,7 @@ export function face(head:T.Group) {
     line(head,brown,curve(s,[[.051,-.435,.005],[.087,-.428,.009],[.118,-.418,.008],[.147,-.425,.003]]),.009,.53)
     line(head,fold,curve(s,[[.133,-.441,.003],[.165,-.413,.004],[.163,-.383,.001]]),.003,.5)
   }
-  const smile=(t:number)=>-.665+.059*t*t+.016*t-.008*bell(t/.26,0)
+  const smile=(t:number)=>-.665+.046*t*t+.021*t-.008*bell(t/.26,0)
   const lips:T.Mesh[]=[]
   for(const top of [false,true]) {
     const lipMesh=surface(48,8,(u,v)=>{
@@ -148,7 +149,7 @@ export function face(head:T.Group) {
     const lifted=pos.clone()
     for(let i=0;i<pos.count;i++) {
       const x=pos.getX(i),y=pos.getY(i),t=x/.31
-      const nx=x*1.034,ny=y+t*t*(.042-.011*t)
+      const nx=x*1.034,ny=y+t*t*(.062-.017*t)
       lifted.setXYZ(i,nx,ny,pos.getZ(i)+faceZ(nx,ny)-faceZ(x,y))
     }
     g.morphAttributes.position=[lifted]

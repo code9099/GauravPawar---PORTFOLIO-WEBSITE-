@@ -4,7 +4,7 @@ import { EffectComposer, Bloom, DepthOfField, SMAA } from '@react-three/postproc
 import type { DepthOfFieldEffect } from 'postprocessing'
 import * as T from 'three'
 import Env from './Env'
-import { blinkAt } from './performance'
+import { blinkAt, moodFor } from './performance'
 import { frameCall } from './contact'
 import { FastLens } from './FastLens'
 import { createRig, release, type Rig } from './rig'
@@ -33,7 +33,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     b: new T.Vector3(), v: new T.Vector3(), q: new T.Quaternion(), rot: new T.Euler(0,0,0,'YXZ'),
     mouse: new T.Vector2(), pointer: false, eased: new T.Vector2(), sky: new T.Vector4(),
     contact:Infinity, call:0, answering:false, inContact:false,
-    gaze:new T.Vector2(), seconds:0, hero:null as HTMLElement|null,
+    gaze:new T.Vector2(), seconds:0, wink:2, lastInput:-10, hero:null as HTMLElement|null,
     samples: 0, elapsed: 0, dpr: 1, previous: 0,
   }), [])
 
@@ -54,6 +54,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     const move = (e: PointerEvent) => {
       if (compact || e.pointerType === 'touch' || (scrollY >= state.gallery + innerWidth && !state.inContact)) return
       state.pointer = true
+      state.lastInput=state.seconds
       state.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)
       invalidate()
     }
@@ -74,6 +75,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     const observer = new ResizeObserver(measure)
     observer.observe(document.body)
     measure()
+    scroll()
     reset()
     // Demand rendering for input. Give the visible animated portrait a
     // lower resting cadence, suspended behind the gallery and case studies.
@@ -81,6 +83,13 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       if (!state.previous && !document.hidden && (scrollY < state.gallery+innerWidth || state.inContact) &&
           !document.querySelector('dialog[open]')) invalidate()
     },1000/(compact ? 20 : 25)) : undefined
+    const wink=()=>{
+      if(scrollY<innerHeight*.25 && state.wink>.78) {
+        state.wink=0
+        invalidate()
+      }
+    }
+    window.addEventListener('portrait-wink',wink)
     window.addEventListener('scroll',scroll,{passive:true})
     window.addEventListener('resize',measure)
     window.addEventListener('pointermove',move)
@@ -92,6 +101,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       backdrop?.style.removeProperty('transform')
       state.hero?.style.removeProperty('opacity')
       observer.disconnect()
+      window.removeEventListener('portrait-wink',wink)
       window.removeEventListener('scroll',scroll)
       window.removeEventListener('resize',measure)
       window.removeEventListener('pointermove',move)
@@ -161,7 +171,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       s.mouse.set(0,0)
       s.pointer=false
       if(inContact) gl.domElement.dataset.call='enter'
-      else delete gl.domElement.dataset.call
+      else {delete gl.domElement.dataset.call; delete gl.domElement.dataset.beat}
     }
     if(revealed>.61) s.answering=true
     if(revealed<.39) s.answering=false
@@ -171,6 +181,8 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       clamp(s.call+(s.answering?step:-1.5*step),0,1)
     const playing=inContact && take===null && s.call!==Number(s.answering)
     if(inContact) {
+      const beat=s.call<.08?'ring':s.call<.24?'reach':s.call<.36?'grip':s.call<.82?'listen':'answer'
+      if(gl.domElement.dataset.beat!==beat) gl.domElement.dataset.beat=beat
       const status=s.call===1?'hold':s.call===0?'enter':s.answering?'lift':'lower'
       if(gl.domElement.dataset.call!==status) gl.domElement.dataset.call=status
     }
@@ -238,15 +250,20 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     for (const eye of rig.eyes) {
       eye.obj.getWorldPosition(s.v).project(camera)
       const rest = rig.animate ? clamp(camera.rotation.y * .127,-.093,.093) : 0
-      const follow=s.pointer && (!inContact || s.call>.68)
-      const yaw = follow ? rest+.236*Math.tanh((s.gaze.x-s.v.x)*1.12) : rest
+      const follow=s.pointer && s.wink>.64 && (!inContact || s.call>.83)
+      const yaw = follow ? rest+.202*Math.tanh((s.gaze.x-s.v.x)*1.12) : rest
       const pitch = follow ? .152*Math.tanh((s.v.y-s.gaze.y)*1.34) : 0
       s.q.setFromEuler(s.rot.set(pitch,yaw,0)).multiply(eye.base)
       if (!gl.domElement.dataset.ready) eye.obj.quaternion.copy(s.q)
-      else eye.obj.quaternion.slerp(s.q, 1 - Math.exp(-14*dt))
+      else eye.obj.quaternion.slerp(s.q, 1 - Math.exp(-11*dt))
       if (eye.obj.quaternion.angleTo(s.q) > .0025) settling = true
     }
-    if (rig.animate?.(s.seconds,dt,frame,s.eased,s.pointer,s.call) || cut || s.call!==previousCall)
+    s.wink+=dt
+    const attentive=s.pointer && s.seconds-s.lastInput<2.85
+    const mood=moodFor(frame,inContact,s.call,s.wink,attentive)
+    if(gl.domElement.dataset.mood!==mood) gl.domElement.dataset.mood=mood
+    if(s.wink<.92) settling=true
+    if (rig.animate?.(s.seconds,dt,frame,s.eased,s.pointer,s.call,mood,s.wink) || cut || s.call!==previousCall)
       gl.shadowMap.needsUpdate=true
 
     // Only count continuous motion. An idle tab is not a slow GPU.

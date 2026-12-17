@@ -27,9 +27,9 @@ export function twill() {
 }
 
 export function tailor(root:T.Group,panel:Panel) {
-  const thread=finish('#748893',.86)
-  const metal=finish('#73868e',.57,.48)
-  const tape=finish('#15222c',.8)
+  const thread=finish('#856b3c',.86)
+  const metal=finish('#544e44',.57,.48)
+  const tape=finish('#312d26',.8)
   // One batch for topstitching and one for teeth. Step by arc length
   // so stitch pitch stays constant over the shoulder and lapel curves.
   const stitches:T.Matrix4[]=[], teeth:T.Matrix4[]=[]

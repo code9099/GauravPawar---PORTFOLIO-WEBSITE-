@@ -46,7 +46,7 @@ export default function Resume() {
     }
   },[])
   return <section className="resume" id="resume" aria-labelledby="resume-title">
-    <h2 id="resume-title">Résumé</h2>
+    <h2 id="resume-title"><small>02 / 04</small>My <em>journey</em></h2>
     <ol className="timeline">
       {timeline.map((entry,i) => <li key={entry.id} data-point={entry.id} id={entry.id} data-stop={entry.frame}
         aria-current={active === i ? 'step' : undefined}>
