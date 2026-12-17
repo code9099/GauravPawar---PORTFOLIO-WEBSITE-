@@ -9,22 +9,44 @@ import type {Intent,StageProps} from './Studio'
 const {damp,smoothstep,lerp}=T.MathUtils
 const moods:Record<Intent,Pose>={Greeting:'Knowing',Listening:'Curious',AttentiveIdle:'Idle',Thinking:'Thinking',Explaining:'Working',Curious:'Curious',Smiling:'Knowing',Unsure:'Focused',DrinkingCoffee:'Focused',Goodbye:'ContactIdle'}
 
-function Volume({id,index,selected,choose}:{id:string;index:number;selected:boolean;choose?:StageProps['choose']}){
+function titlePlate(title:string){
+ const c=document.createElement('canvas')
+ c.width=384;c.height=256
+ const ctx=c.getContext('2d')!
+ ctx.fillStyle='#fff4da';ctx.fillRect(0,0,c.width,c.height)
+ ctx.fillStyle='#142e98';ctx.font='bold 24px monospace'
+ ctx.fillText('GP   /   LIBRARY',24,42)
+ ctx.fillRect(24,62,336,3)
+ ctx.font='italic 52px Georgia'
+ const split=title.length>16?title.indexOf(' ',Math.floor(title.length*.37)):-1
+ ctx.fillText(split>0?title.slice(0,split):title,24,139,336)
+ if(split>0)ctx.fillText(title.slice(split+1),24,198,336)
+ const map=new T.CanvasTexture(c)
+ map.colorSpace=T.SRGBColorSpace
+ return map
+}
+function Volume({id,title,index,selected,choose}:{id:string;title:string;index:number;selected:boolean;choose?:StageProps['choose']}){
  const mesh=useRef<T.Group>(null)
+ const label=useMemo(()=>titlePlate(title),[title])
+ useEffect(()=>()=>label.dispose(),[label])
  const [over,hover]=useState(false)
  const progress=useRef(0)
  const canvas=useThree(s=>s.gl.domElement)
  useFrame((_,dt)=>{
   const obj=mesh.current!
   progress.current=T.MathUtils.clamp(progress.current+(selected?1:-1)*dt*1.8,0,1)
-  const a=smoothstep(progress.current,0,1)
-  obj.position.set(lerp(2.45+index*.34,.25,a),lerp(1.252,-.46,a),lerp(-3.65,5,a)+(over?.25:0)*(1-a))
+  const a=smoothstep(progress.current,.23,1)
+  const reach=smoothstep(progress.current,0,1)
+  obj.position.set(lerp(2.45+index*.34,.25,a),lerp(1.252,-.46,a),lerp(-3.65,5,reach)+(over?.25:0)*(1-a))
   obj.rotation.y=-a*1.49
+  obj.rotation.x=-a*.18
  })
  return <group ref={mesh} onPointerOver={()=>{hover(true);canvas.style.cursor='pointer'}} onPointerOut={()=>{hover(false);canvas.style.cursor=''}} onClick={e=>{e.stopPropagation();choose?.(id)}}>
   <mesh><boxGeometry args={[.322,1.71,1.25]}/><meshStandardMaterial color={over?'#ffcc32':'#fa552b'}/></mesh>
   {[-.6,.55,.62].map(y=><mesh key={y} position={[0,y,.63]}><boxGeometry args={[.32,.027,.02]}/><meshStandardMaterial color="#fff6ce"/></mesh>)}
-  <mesh position={[.165,.18,0]}><boxGeometry args={[.015,.6,.81]}/><meshStandardMaterial color="#fff0cb"/></mesh>
+  <mesh position={[.165,.18,0]} rotation={[0,Math.PI/2,0]}>
+   <planeGeometry args={[1.06,.707]}/><meshBasicMaterial map={label}/>
+  </mesh>
  </group>
 }
 function Stage({place,intent='AttentiveIdle',selected,list,choose,busy,skip,fail}:StageProps&{fail:()=>void}){
@@ -92,9 +114,9 @@ function Stage({place,intent='AttentiveIdle',selected,list,choose,busy,skip,fail
    <directionalLight color="#e0edff" position={[reading?4:-4,2,2]} intensity={.88}/>
    <directionalLight color={work?'#91cbff':'#ffe7a5'} position={[-3,4,-4]} intensity={3.35}/>
    <primitive object={stage.room.root}/><primitive object={stage.rig.scene}/>
-   {list?.slice(0,6).map((b,i)=><Volume key={b.id} id={b.id} index={i} selected={b.id===selected} choose={choose}/>)}
+   {list?.slice(0,6).map((b,i)=><Volume key={b.id} id={b.id} title={b.title} index={i} selected={b.id===selected} choose={choose}/>)}
  </>
 }
 export default function World(props:StageProps&{fail:()=>void}){
- return <Canvas camera={{fov:34,near:.2,far:52}} dpr={props.busy?1:[1,1.35]} frameloop="demand" gl={{antialias:true,alpha:false,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.11}}><Stage {...props}/></Canvas>
+ return <Canvas camera={{fov:34,near:.2,far:52}} dpr={props.inferring?.75:props.busy?1:[1,1.35]} frameloop="demand" gl={{antialias:true,alpha:false,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.11}}><Stage {...props}/></Canvas>
 }

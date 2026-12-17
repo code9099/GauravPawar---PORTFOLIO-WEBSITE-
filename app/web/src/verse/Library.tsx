@@ -9,7 +9,7 @@ function Page({book,close}:{book:Book;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{ref.current?.showModal()},[])
  return <dialog ref={ref} className="story" aria-labelledby="book-title" onClose={close}>
- <button onClick={close} aria-label="Close book">×</button>
+ <button onClick={()=>ref.current?.close()} aria-label="Close book">×</button>
  <small>{book===log?'Blank notebook':book.genre+' · '+book.status}</small>
  <h2 id="book-title">{book.title}</h2><strong>{book.author}</strong>
  {book.cover&&<img alt="" src={site(book.cover)}/>}
@@ -38,7 +38,7 @@ export default function Library(){
    location.hash=key
  }
  return <main className="reading">
-  <Studio place="library" selected={book?.id} choose={choose} list={list.length?list:[log]}/>
+  <Studio place="library" selected={book?.id} choose={choose} list={book&&!list.slice(0,6).includes(book)?[book,...list]:list.length?list:[log]}/>
   <section><h1>The Reading <em>Room.</em></h1>
    <p>Not everything I learn comes from a screen.</p>
    <div className="filters">

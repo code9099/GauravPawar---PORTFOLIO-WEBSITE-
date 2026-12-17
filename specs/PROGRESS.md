@@ -237,3 +237,14 @@ The three proposed treatments were Signal to Star, Lens Notes, and Chapter Light
 - Shipped the V2 procedural face by default with a classic option. Added three local PNG portrait editions, printed surface inspection, project-directed gaze, spring-driven hair, new mobile paper layouts, native case history, illustrated gallery spreads, a message routing exercise, quality recovery and a 5.06 s contact clip with stationary dock and grasp transfer.
 - Build, TypeScript, lint, director tests, nested-path smoke suite, print downloads, history, contact reversal, clipboard, context recovery and mobile target checks passed. Corrected an undersized GP target and rechecked. The 1,013-sample motion check found zero stand drift. Economy-mode draw submissions averaged 58.01 FPS at 1280 × 800 and 59.23 at 390 × 844. Full-quality hardware sustained FPS remains unverified.
 - See CREATIVE_OVERHAUL_REPORT/index.html and README.md for recordings, before and after, limitations, licensing, source inventory and rollback. Blender unavailable. No full skeleton or collision certification. app/curious-press-static.zip is the verified 31-file release. Left the earlier zip untouched. No deployment or spend.
+
+
+## 2026-12-17 · Gauravverse
+
+- Preserved Curious Press in checkpoint/before-gauravverse at e5fdb19. The expansion lives on development/gauravverse. No deployment, subscription, backend or paid inference.
+- Added the Rooms guide, four independent static destinations, lazy Three.js scenes, responsive fallback plates, the shared V2 portrait, connected procedural sip, reading performance, selectable log, approved milestone stories and standalone engineering exhibition.
+- Added typed public knowledge with approval guards, offline LinkedIn review tooling, contextual Instant retrieval and opt-in SmolLM2 via a dedicated WebLLM worker. Browser history, shared project IDs and archive links connect rooms.
+- Fixed the nested entry preload handling, the initial Workshop scroll range, shoulder and plant support, mobile framing, a hidden shelf target, cancellation and keyboard dialog closure.
+- Lint, typecheck, build, nested static flows, existing subpath smoke tests, importer fixture, real 3D book clicks and all 25 Instant cases passed. Local WebGPU returned an approved answer but took about 23 s to show the first response. First inference fell to 3.2 fps. Added Answer instantly and reduced inference DPR after that run. Real phones and the updated inference DPR remain unmeasured.
+- Missing assets include an owner-approved full seated rig and authored hand contacts, reading titles and notes, writing, cleared event evidence and a real LinkedIn export. The blank log is a prop. Only owner-confirmed Zariya team Top 15, HealthTech Top 3 and the founder story appear on the wall.
+- See [report and evidence](../GAURAVVERSE_REPORT/README.md) and [publication ledger](../GAURAVVERSE_REPORT/verification.md).

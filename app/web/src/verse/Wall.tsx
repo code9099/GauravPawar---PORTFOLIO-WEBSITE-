@@ -7,7 +7,7 @@ function Story({entry,close}:{entry:Achievement;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{ref.current?.showModal()},[])
  return <dialog ref={ref} className="story" aria-labelledby="story-name" onClose={close}>
-  <button onClick={close} aria-label="Close story">×</button>
+  <button onClick={()=>ref.current?.close()} aria-label="Close story">×</button>
   <small>{entry.category}</small><h2 id="story-name">{entry.title}</h2>
   <strong>{entry.event}</strong><p>{entry.summary}</p>
   {entry.contribution&&<><h3>My contribution</h3><p>{entry.contribution}</p></>}

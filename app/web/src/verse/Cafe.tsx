@@ -24,6 +24,7 @@ export default function Cafe(){
  const provider=useRef<ConversationProvider>(instant),seq=useRef(0)
  const input=useRef<HTMLInputElement>(null)
  const reply=turns.at(-1)?.reply
+ const subtitle=useRef<HTMLDivElement>(null)
  const prompts=suggestions[reply?.subject??'']??['What is AnytimeLLM?','BHASHINI result?','What are you reading?']
  useEffect(()=>{
   compatible().then(allow)
@@ -35,6 +36,8 @@ export default function Cafe(){
   const timer=setTimeout(()=>act('AttentiveIdle'),pose==='Explaining'?4000:2150)
   return ()=>clearTimeout(timer)
  },[pose,turns])
+ // Terminating the worker resolves its pending promise with the retrieved answer.
+ // Stop also changes the request ID, discarding that answer.
  function reset(){
   provider.current.stop();provider.current=instant;set('Instant');update(0)
  }
@@ -52,6 +55,7 @@ export default function Cafe(){
   const text=question.trim()
   if(!text||busy)return
   const id=++seq.current
+  if(subtitle.current)subtitle.current.scrollTop=0
   type('');cut(true);act('Thinking');wait(true)
   const [answer]=await Promise.all([(mode==='Generative'?provider.current:instant).answer(text,reply?.subject,write),
    new Promise(resolve=>setTimeout(resolve,still?0:470))])
@@ -60,13 +64,13 @@ export default function Cafe(){
   wait(false);write('');act(answer.intent)
  }
  return <main>
-  <Studio place="cafe" busy={busy&&mode==='Generative'||mode==='Loading'} intent={busy?'Thinking':q?'Listening':pose} skip={skip}/>
+  <Studio place="cafe" inferring={busy&&mode==='Generative'} busy={busy&&mode==='Generative'||mode==='Loading'} intent={busy?'Thinking':q?'Listening':pose} skip={skip}/>
   <div className="tabletop">
    <h1>The Coffee <em>Table.</em></h1>
    {!skip&&<button className="skip" onClick={()=>{cut(true);act('Smiling')}}>Skip arrival ↘</button>}
   </div>
   <div className="counter">
-   <div className="subtitle" role="status" tabIndex={0}>
+   <div ref={subtitle} className="subtitle" role="status" aria-busy={busy} tabIndex={0}>
     {busy?draft||'Let me think…':reply?<>{reply.text} <Source reply={reply}/></>:welcome}
    </div>
    <form onSubmit={e=>{e.preventDefault();void ask(q)}}>
@@ -76,7 +80,7 @@ export default function Cafe(){
    </form>
    <div className="prompts">{prompts.map(p=><button key={p} disabled={busy} onClick={()=>ask(p)}>{p}</button>)}</div>
    <div className="slip"><span>AI portrait · {mode==='Instant'?'Instant knowledge base':mode==='Loading'?'Model '+Math.round(progress*100)+'%':'Local generation'} · No live chat</span>
-   <button onClick={()=>mode==='Instant'?opt.current?.showModal():reset()} disabled={busy}>{mode==='Loading'?'Cancel':mode==='Instant'?'Local AI':'Use Instant'}</button>
+   <button onClick={()=>mode==='Instant'?opt.current?.showModal():reset()} disabled={busy&&mode!=='Generative'}>{mode==='Loading'?'Cancel':mode==='Instant'?'Local AI':busy?'Answer instantly':'Use Instant'}</button>
    <button onClick={()=>transcript.current?.showModal()}>Transcript ({turns.length})</button></div>
    {notice&&<p role="status">{notice}</p>}
   </div>
@@ -84,7 +88,7 @@ export default function Cafe(){
    <button aria-label="Close options" onClick={()=>opt.current?.close()}>×</button>
    <h2 id="model">Local AI</h2>
    <p>Instant searches Gaurav’s approved notes. Generative mode uses SmolLM2 to compose a reply from those same passages on this device. Neither mode sends your questions to a server.</p>
-   <p>Allow roughly 250 MB for model files from Hugging Face and MLC, plus the runtime. Files may stay in your browser cache. Generation can be slower and use more battery.</p>
+   <p>Allow roughly 250 MB for model files from Hugging Face and MLC, plus the runtime. Files may stay in your browser cache. The first reply can take 20 seconds or longer and briefly slow the animation. You can switch to the Instant answer while you wait.</p>
    {capable?<button className="action" onClick={load}>Download & enable</button>:<strong>Instant is active. This device needs WebGPU with half-precision support and enough memory for local generation.</strong>}
   </dialog>
   <dialog ref={transcript} className="story" aria-labelledby="history-title">

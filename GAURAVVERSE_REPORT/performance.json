@@ -1,0 +1,62 @@
+{
+  "cafe": {
+    "seconds": 3.4056999999992548,
+    "drawFrames": 104,
+    "fps": 30.53704084329881,
+    "modelWorker": false
+  },
+  "library": {
+    "seconds": 3.4055999999977646,
+    "drawFrames": 103,
+    "fps": 30.244303500137306,
+    "modelWorker": false
+  },
+  "achievements": {
+    "seconds": 3.4005,
+    "drawFrames": 83,
+    "fps": 24.40817526834289,
+    "modelWorker": false
+  },
+  "work": {
+    "seconds": 3.40260000000149,
+    "drawFrames": 103,
+    "fps": 30.27096925878884,
+    "modelWorker": false
+  },
+  "home": {
+    "seconds": 3.403300000000745,
+    "drawFrames": 92,
+    "fps": 27.03258601944579,
+    "modelWorker": false
+  },
+  "cafe-mobile": {
+    "seconds": 3.40339999999851,
+    "drawFrames": 84,
+    "fps": 24.68120115180019,
+    "modelWorker": false
+  },
+  "library-mobile": {
+    "seconds": 3.403400000002235,
+    "drawFrames": 82,
+    "fps": 24.09355350530239,
+    "modelWorker": false
+  },
+  "achievements-mobile": {
+    "seconds": 3.40260000000149,
+    "drawFrames": 83,
+    "fps": 24.39311115028615,
+    "modelWorker": false
+  },
+  "work-mobile": {
+    "seconds": 3.4012999999970197,
+    "drawFrames": 83,
+    "fps": 24.40243436335305,
+    "modelWorker": false
+  },
+  "home-mobile": {
+    "seconds": 3.4056999999992548,
+    "drawFrames": 77,
+    "fps": 22.60915523975008,
+    "modelWorker": false
+  }
+}

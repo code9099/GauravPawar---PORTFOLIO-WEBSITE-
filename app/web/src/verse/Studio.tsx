@@ -4,7 +4,7 @@ import type {Book} from '../knowledge/catalog'
 import type {Room} from './routes'
 import {site} from './routes'
 export type Intent='Greeting'|'Listening'|'AttentiveIdle'|'Thinking'|'Explaining'|'Curious'|'Smiling'|'Unsure'|'DrinkingCoffee'|'Goodbye'
-export type StageProps={place:Exclude<Room,''>;intent?:Intent;selected?:string;choose?:(id:string)=>void;list?:Book[];busy?:boolean;skip?:boolean}
+export type StageProps={place:Exclude<Room,''>;intent?:Intent;selected?:string;choose?:(id:string)=>void;list?:Book[];busy?:boolean;inferring?:boolean;skip?:boolean}
 const World=lazy(()=>import('./World'))
 class Boundary extends Component<{children:ReactNode;fail:()=>void}>{
  state={failed:false}

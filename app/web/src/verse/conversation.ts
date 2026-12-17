@@ -30,6 +30,9 @@ export function retrieve(prompt:string,last?:string):Reply{
  if(!named&&/ (job|internship|education|degree|introduce|experience|about yourself) /.test(q))return record(facts.find(f=>['about','school','job'].includes(f.id)&&score(f)))
  const recent=last&&projects.includes(last)?last:undefined
  const topic=named?.id??recent
+ if(topic&&/ (who built|who founded|founder of|who started|did you build|who created) /.test(q))return get(topic==='anytimellm'?'founder':topic)
+ if(topic==='zariya'&&/ (how many languages|indian languages) /.test(q))return get('zariya')
+ if(!named&&/ (languages|language|programming languages) /.test(q)&&recent!=='zariya')return get('skills')
  if(topic){
   const match=facts.filter(f=>f.subject===topic&&f.id!==topic&&score(f)).sort((a,b)=>score(b)-score(a))[0]
   if(match)return record(match)

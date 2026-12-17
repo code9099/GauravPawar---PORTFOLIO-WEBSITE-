@@ -1,0 +1,30 @@
+{
+  "instant": {
+    "seconds": 3.400199999999255,
+    "drawFrames": 103,
+    "fps": 30.292335744962816,
+    "modelWorker": false
+  },
+  "loading": {
+    "seconds": 3.4008999999985097,
+    "drawFrames": 41,
+    "fps": 12.05563233262312,
+    "modelWorker": true
+  },
+  "inference": {
+    "seconds": 3.4101000000014903,
+    "drawFrames": 11,
+    "fps": 3.2257118559558937,
+    "modelWorker": true
+  },
+  "responseVisibleBySeconds": 23.433636599998863,
+  "answerWindow": {
+    "seconds": 3.407699999999255,
+    "drawFrames": 35,
+    "fps": 10.27085717639688,
+    "modelWorker": true
+  },
+  "actual": "AnytimeLLM uses Python, FastAPI, Next.js, TypeScript, Node.js, PostgreSQL, LangGraph, Gemini, AWS Bedrock, Pinecone, RAG, Meta APIs, Docker. AnytimeLLM \u2197",
+  "completedBySeconds": 27.073393900001975,
+  "modeAfter": "AI portrait \u00b7 Local generation \u00b7 No live chat\nUse Instant\nTranscript (1)"
+}
