@@ -55,7 +55,7 @@ function glasses(head:T.Group, silver:T.Material) {
 function jacket(root:T.Group) {
   const neck = finish('#9a553a'), knit=finish('#16232b',.85)
   const study=import.meta.env.DEV ? new URLSearchParams(location.search).get('study') : null
-  const coat=study==='paper'?'#b64b37':study==='butter'?'#364550':'#e4cb67'
+  const coat=study==='paper'||study==='folio'?'#b64b37':study==='butter'||study==='film'?'#364550':'#e4cb67'
   const wool=finish(coat,.93),lapel=finish(coat,.9),edge=finish(coat,.89)
   wool.map=lapel.map=twill()
   form(root,neck,[[.654,-2.035,.51],[v2?.539:.502,-1.606,.48],[v2?.483:.461,-1.25,.463],[.496,-.815,.516]],-.05)
