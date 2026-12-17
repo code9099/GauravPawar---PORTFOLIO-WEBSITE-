@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, ty
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import { profile } from './data/profile'
 import { useStore } from './store'
+import Press from './ui/Press'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
 import Grain from './ui/Grain'
@@ -25,6 +26,25 @@ function supportsGL() {
   } catch { return false }
 }
 
+function Chapters(){
+  const [visible,show]=useState(false)
+  const [open,toggle]=useState(false)
+  const trigger=useRef<HTMLButtonElement>(null)
+  useEffect(()=>{
+    const update=()=>show(scrollY>innerHeight*.58)
+    update()
+    window.addEventListener('scroll',update,{passive:true})
+    return ()=>window.removeEventListener('scroll',update)
+  },[])
+  if(!visible) return null
+  return <div className="chapters" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)) toggle(false)}}
+    onKeyDown={e=>{if(e.key==='Escape'){toggle(false);trigger.current?.focus()}}}>
+    <button ref={trigger} onClick={()=>toggle(!open)} aria-expanded={open}><Mark/><span>{open?'Close':'Index'}</span><i aria-hidden>{open?'×':'≡'}</i></button>
+    {open&&<nav aria-label="Chapter index">{[['home','Home'],['resume','Journey'],['works','Work'],['contact','Contact']].map(([id,title])=>
+      <a key={id} href={'#'+id} onClick={()=>toggle(false)}>{title}</a>)}</nav>}
+  </div>
+}
+
 function Socials() {
   return <div className="socials">
     <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden>↗</span></a>
@@ -44,10 +64,10 @@ function Hero({ progress, live }: {progress: MotionValue<number>; live:boolean})
 
     <motion.div className="chrome" style={still ? {} : {opacity}}>
       <header>
-        <div className="brand" aria-hidden><Mark/></div>
+        <a className="brand" href="#home" aria-label="Gaurav Pawar, home"><Mark/></a>
         <nav aria-label="Sections">
           <a href="#resume">Journey</a>
-          <a href="#works">Experiments</a>
+          <a href="#works">Work</a>
           <a href="#contact">Contact <span aria-hidden>↗</span></a>
         </nav>
       </header>
@@ -58,14 +78,24 @@ function Hero({ progress, live }: {progress: MotionValue<number>; live:boolean})
         </button>
       </div>
     </motion.div>
+    <div className="ink" aria-hidden>
+      <svg viewBox="0 0 500 500" fill="currentColor">
+        <path className="spark" d="M44 89Q48 122 74 127Q48 129 43 163Q40 130 12 126Q41 122 44 89"/>
+        <path d="M15 78Q17 91 28 93Q17 95 15 108Q13 95 3 93Q13 90 15 78"/>
+        <path fill="#fff6e3" d="M406 294Q408 316 425 318Q408 320 406 342Q403 316 386 318Q403 316 406 294"/>
+        <g fill="none" stroke="#fff6e3" strokeWidth="4" strokeLinecap="round"><path d="M388 137L401 122M396 148L421 140M400 161L416 162"/></g>
+      </svg>
+    </div>
     <motion.div className="about" style={still ? {} : {filter:blur,opacity}}>
       <div className="intro">
         <Title/>
-        <div className="nameplate"><motion.h1 id="name" style={still ? {} : {y:titleY}}>{first} <em>{last.join(' ')}</em></motion.h1><Sticker staticMode={!live}/></div>
+        <div className="nameplate"><motion.h1 id="name" style={still ? {} : {y:titleY}}>{first} <em>{last.join(' ')}<svg aria-hidden viewBox="0 0 332 31" fill="currentColor"><path d="M4 23Q95 -4 320 5Q337 6 327 10Q168 5 17 28Q1 31 4 23"/></svg></em></motion.h1><Sticker staticMode={!live}/></div>
         <motion.p style={still ? {} : {y:bodyY}}>{profile.headline}</motion.p>
-        <a href="#works" className="explore">Explore work
+        <div className="actions"><a href="#works" className="explore">Explore work
           <svg aria-hidden viewBox="0 0 24 24"><path d="M5 5 19 19M19 5V19H5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
         </a>
+        <Press live={live}/>
+        </div>
       </div>
     </motion.div>
     <motion.a href="#resume" className="scroll-cue" style={still ? {} : {opacity}}>
@@ -161,6 +191,7 @@ export default function App() {
     <motion.div className="scrim" style={{opacity:paper}} aria-hidden/>
     <motion.div className="fog" style={{opacity:fog}} aria-hidden/>
     <Grain/>
+    <Chapters/>
     <main>
       <Hero progress={progress} live={webgl && !still}/>
       <Resume/>

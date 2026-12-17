@@ -4,7 +4,9 @@ import { EffectComposer, Bloom, DepthOfField, SMAA } from '@react-three/postproc
 import type { DepthOfFieldEffect } from 'postprocessing'
 import * as T from 'three'
 import Env from './Env'
-import { blinkAt, moodFor } from './performance'
+import { director } from './director'
+import type {Shoot} from '../ui/proof'
+import { blinkAt } from './performance'
 import { frameCall } from './contact'
 import { FastLens } from './FastLens'
 import { createRig, release, type Rig } from './rig'
@@ -31,9 +33,9 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
   const state = useMemo(() => ({
     stops: [] as number[], gallery: Infinity, frame: -1, focus: new T.Vector3(), a: new T.Vector3(),
     b: new T.Vector3(), v: new T.Vector3(), q: new T.Quaternion(), rot: new T.Euler(0,0,0,'YXZ'),
-    mouse: new T.Vector2(), pointer: false, eased: new T.Vector2(), sky: new T.Vector4(),
+    mouse: new T.Vector2(), pointer: false, eased: new T.Vector2(), sky: new T.Vector4(), printPose:new T.Vector2(),
     contact:Infinity, call:0, answering:false, inContact:false,
-    gaze:new T.Vector2(), seconds:0, wink:2, lastInput:-10, hero:null as HTMLElement|null,
+    gaze:new T.Vector2(), seconds:0, acting:director(), lastInput:-10, hero:null as HTMLElement|null,
     samples: 0, elapsed: 0, dpr: 1, previous: 0,
   }), [])
 
@@ -84,11 +86,16 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
           !document.querySelector('dialog[open]')) invalidate()
     },1000/(compact ? 20 : 25)) : undefined
     const wink=()=>{
-      if(scrollY<innerHeight*.25 && state.wink>.78) {
-        state.wink=0
+      if(scrollY<innerHeight*.25) {
+        state.acting.wink()
         invalidate()
       }
     }
+    const poseForPrint=(event:Event)=>{
+      state.acting.request((event as CustomEvent<Shoot>).detail)
+      invalidate()
+    }
+    window.addEventListener('portrait-print',poseForPrint)
     window.addEventListener('portrait-wink',wink)
     window.addEventListener('scroll',scroll,{passive:true})
     window.addEventListener('resize',measure)
@@ -101,6 +108,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       backdrop?.style.removeProperty('transform')
       state.hero?.style.removeProperty('opacity')
       observer.disconnect()
+      window.removeEventListener('portrait-print',poseForPrint)
       window.removeEventListener('portrait-wink',wink)
       window.removeEventListener('scroll',scroll)
       window.removeEventListener('resize',measure)
@@ -140,6 +148,9 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     request=requestAnimationFrame(probe)
     return ()=>cancelAnimationFrame(request)
   },[economy,gl,invalidate,preset,rig,setDpr,state])
+
+  // Priority two follows the compositor's priority-one draw, before swap.
+  useFrame(()=>state.acting.expose(gl.domElement),2)
 
   // MIT scroll mixer, world-camera copy, focus and gaze adapted for demand rendering.
   useFrame(({ camera }, delta) => {
@@ -217,13 +228,13 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     s.q.setFromEuler(s.rot.set(-s.eased.y*angle,turn-s.eased.x*angle,0))
     camera.position.sub(s.focus).applyQuaternion(s.q)
     const pullback = !rig.original ? Math.max(1,.525 / camera.aspect,compact ? 1.065 : 1)
-      : stacked ? Math.max(.615 / camera.aspect, 1.49*hero + 1.12*resume + 1.39*gallery) : Math.max(1,1.19/camera.aspect)
+      : stacked ? Math.max(.615 / camera.aspect, 1.52*hero + 1.12*resume + 1.39*gallery) : Math.max(1,1.19/camera.aspect)
     camera.position.multiplyScalar(pullback).add(s.focus)
     camera.quaternion.premultiply(s.q)
     if (rig.original) {
       const span = 2 * camera.position.distanceTo(s.focus) * Math.tan(degToRad(camera.fov/2))
       const flight=index>1 && index<2 ? Math.sin(index*Math.PI)**2 : 0
-      const offset = stacked ? .023 * hero - .06 * resume + flight*.235 : -.18 * hero + .245 * resume + .196 * gallery
+      const offset = stacked ? .023 * hero - .06 * resume + flight*.235 : -.184 * hero + .245 * resume + .196 * gallery
       camera.translateX(span * camera.aspect * offset)
       if (stacked) {
         const low = size.height < 700 ? .18 : .126
@@ -231,6 +242,17 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       }
     } else if (compact) camera.translateX(-camera.position.distanceTo(s.focus) * .12 * resume)
     if(inContact) frameCall(camera,s.focus,s.call,stacked,s.eased)
+    const acting=s.acting.frame(dt,frame,inContact,s.call,s.pointer && s.seconds-s.lastInput<2.85)
+    const {shot,pose:photo,mood,lid}=acting
+    s.printPose.set(shot,photo)
+    if(shot>0){
+      s.q.setFromEuler(s.rot.set(degToRad([0,-4,3][photo]),degToRad([10,-21,32][photo]),degToRad([-5,6,-2][photo]),'YXZ'))
+      s.b.set(0,.01,.6)
+      s.a.set(0,0,2.15/(Math.min(camera.aspect,1)*Math.tan(degToRad(camera.fov/2)))).applyQuaternion(s.q).add(s.b)
+      camera.position.lerp(s.a,shot)
+      camera.quaternion.slerp(s.q,shot)
+      s.focus.lerp(s.b,shot)
+    }
     if(import.meta.env.DEV && pose!==null && !inContact){
       const turn=new URLSearchParams(location.search).get('angle')
       if(turn!==null){
@@ -258,7 +280,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     for (const eye of rig.eyes) {
       eye.obj.getWorldPosition(s.v).project(camera)
       const rest = rig.animate ? clamp(camera.rotation.y * .127,-.093,.093) : 0
-      const follow=s.pointer && s.wink>.64 && (!inContact || s.call>.83)
+      const follow=s.pointer && lid>.64 && shot===0 && (!inContact || s.call>.83)
       const yaw = follow ? rest+.202*Math.tanh((s.gaze.x-s.v.x)*1.12) : rest
       const pitch = follow ? .152*Math.tanh((s.v.y-s.gaze.y)*1.34) : 0
       s.q.setFromEuler(s.rot.set(pitch,yaw,0)).multiply(eye.base)
@@ -266,12 +288,9 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       else eye.obj.quaternion.slerp(s.q, 1 - Math.exp(-11*dt))
       if (eye.obj.quaternion.angleTo(s.q) > .0025) settling = true
     }
-    s.wink+=dt
-    const attentive=s.pointer && s.seconds-s.lastInput<2.85
-    const mood=moodFor(frame,inContact,s.call,s.wink,attentive)
     if(gl.domElement.dataset.mood!==mood) gl.domElement.dataset.mood=mood
-    if(s.wink<.92) settling=true
-    if (rig.animate?.(s.seconds,dt,frame,s.eased,s.pointer,s.call,mood,s.wink) || cut || s.call!==previousCall)
+    if(acting.active) settling=true
+    if (rig.animate?.(s.seconds,dt,frame,s.eased,s.pointer,s.call,mood,lid,acting.salute) || cut || s.call!==previousCall)
       gl.shadowMap.needsUpdate=true
 
     // Only count continuous motion. An idle tab is not a slow GPU.
@@ -304,7 +323,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     }
   })
   return <>
-    <Env compact={compact} stacked={stacked} sky={state.sky}/>
+    <Env compact={compact} stacked={stacked} sky={state.sky} printPose={state.printPose}/>
     <primitive object={rig.scene}/>
     <EffectComposer multisampling={0} stencilBuffer={false} depthBuffer>
       {economy ? <primitive object={lens}/> : <>

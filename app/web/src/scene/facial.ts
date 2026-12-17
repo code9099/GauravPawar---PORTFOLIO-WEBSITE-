@@ -2,7 +2,7 @@ import * as T from 'three'
 import { finish, part, surface } from './sculpt'
 
 const params=new URLSearchParams(location.search)
-export const v2=params.get('portrait')==='v2'
+export const v2=params.get('portrait')!=='classic'
 const {smoothstep,clamp}=T.MathUtils
 const {abs,exp,sin,cos,PI}=Math
 const gaussian=(x:number,y:number)=>exp(-x*x-y*y)

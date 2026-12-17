@@ -1,28 +1,25 @@
+import type {Pose as Mood} from './director'
 import * as T from 'three'
 import type { makeEye } from './eyes'
 
 const { smoothstep, clamp, damp } = T.MathUtils
 const { sin, exp } = Math
-const events = [
-  [2.47,1], [6.95,.87], [7.36,.75], [12.87,1.05], [16.12,.89],
-  [21.63,1], [24.08,.85], [28.21,.97], [32.84,1.1], [39.1,.92],
-]
-
-// Short downstroke, contact, then a longer release. A second blink can
-// follow the first. The two lids start a few milliseconds apart.
+// Stable irregular onset times. Indexed windows let frozen poses sample in any order.
+const random=(n:number)=>fraction(Math.sin(n*12.9898+.81)*43758.5453)
+function fraction(n:number){return n-Math.floor(n)}
 export function blinkAt(seconds:number,offset=0) {
-  const t=seconds%42.6-offset
-  for(const [start,duration] of events) {
-    const elapsed=(t-start)/duration
-    if(elapsed<0) break
-    if(elapsed<.304) return smoothstep(elapsed,0,.091)*(1-smoothstep(elapsed,.133,.304))
-  }
-  return 0
+  const window=Math.floor(seconds/5)
+  const phase=seconds-window*5-offset
+  const start=window===0?2.47:.54+random(window)*3.35
+  const lid=(t:number)=>smoothstep(t,0,.088)*(1-smoothstep(t,.127,.298))
+  const elapsed=phase-start
+  return Math.max(lid(elapsed),random(window+37)<.21?lid((elapsed-.39)*1.28):0)
 }
 
-export type Mood='Idle'|'Curious'|'Focused'|'Surprised'|'Working'|'AnsweringPhone'|'ContactIdle'
 type Expression={brow:number; tilt:number; smile:number; lean:number}
 const poses:Record<Mood,Expression>={
+  Knowing:{brow:.57,tilt:-.084,smile:.94,lean:-.022},
+  Thinking:{brow:-.46,tilt:.117,smile:.071,lean:.037},
   Idle:{brow:.08,tilt:0,smile:.16,lean:0},
   Curious:{brow:.62,tilt:.039,smile:.31,lean:-.017},
   Focused:{brow:-.13,tilt:-.013,smile:.08,lean:.017},
@@ -32,22 +29,12 @@ const poses:Record<Mood,Expression>={
   ContactIdle:{brow:.37,tilt:-.008,smile:.95,lean:0},
 }
 
-// A single writer for each channel. Contact owns the neck parent and
-// takes priority over hover and the short wink. The lids can still blink.
-export function moodFor(frame:number,contact:boolean,call:number,wink:number,looking:boolean):Mood {
-  if(contact) return call<.16?'Surprised':call<.8?'AnsweringPhone':'ContactIdle'
-  if(frame>168) return 'Working'
-  if(frame>19) return 'Focused'
-  if(wink<.62) return 'Surprised'
-  return looking?'Curious':'Idle'
-}
-
 export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<typeof makeEye>[],
   glasses:T.Group, wind:T.Vector3, signal:(frame:number,t:number)=>void, expression:(value:number,wink:number)=>void) {
   const face={...poses.Idle}
   let yaw=0, pitch=0, attention=0, lag=0, bob=0
   const lastShadow=new T.Vector3(1,1,1)
-  return (t:number, dt:number, frame:number, pointer:T.Vector2, looking:boolean, call:number,mood:Mood,wink:number)=>{
+  return (t:number, dt:number, frame:number, pointer:T.Vector2, looking:boolean, call:number,mood:Mood,wink:number,salute:number)=>{
     const target=poses[mood]
     face.brow=damp(face.brow,target.brow,9,dt)
     face.tilt=damp(face.tilt,target.tilt,5.1,dt)
@@ -74,7 +61,7 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     yaw=damp(yaw,pointer.x*.071,3.7,dt)
     pitch=damp(pitch,-pointer.y*.039,3.35,dt)
     const turn=weight*(yaw+.022*sin(t*.84)+.014*sin(.43*t+.28))
-    const nod=weight*(pitch+face.lean+.006*sin(.52*t)*sin(t*1.18)+.043*nudge+.012*sin(1.49*t-.75)+.009*sin(.72*t))
+    const nod=weight*(pitch+.075*salute+face.lean+.006*sin(.52*t)*sin(t*1.18)+.043*nudge+.012*sin(1.49*t-.75)+.009*sin(.72*t))
     pivot.rotation.set(nod,turn,weight*(face.tilt+.016*sin(.76*t-.36)-yaw*.28),'YXZ')
     pivot.position.y=rise*.51
 
@@ -89,9 +76,9 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     const dx=T.MathUtils.lerp(sin(step*4.69),sin((step+1)*4.69),blend)*.011*rest
     const dy=T.MathUtils.lerp(sin(step*2.31),sin((step+1)*2.31),blend)*.005*rest
     const lift=exp(-((sin(t*.451+.4*sin(.18*t))-.94)**2)/.03)*.49+face.brow-.28*squint
-    const shut=blinkAt(t)
-    for(let i=0;i<eyes.length;i++) eyes[i](i?Math.max(squint,blinkAt(t,.009)):shut,lift,
-      dx-turn*.16+.022*check+.007*settle,dy+nod*.103-.037*check)
+    const shut=wink<.69?0:blinkAt(t)
+    for(let i=0;i<eyes.length;i++) eyes[i](i?wink<.69?squint:blinkAt(t,.009):shut,lift,
+      dx+(mood==='Thinking'?-.023:0)-turn*.16+.022*check+.007*settle,dy+nod*.103-.037*check)
 
     signal(frame,t)
 

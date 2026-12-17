@@ -7,10 +7,17 @@ interface State {
   setStill: (v: boolean) => void
 }
 export const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+function initial(){
+  try {return motionQuery.matches || localStorage.getItem('gp-motion')==='off'}
+  catch {return motionQuery.matches}
+}
 export const useStore = create<State>(set => ({
-  still: motionQuery.matches,
+  still: initial(),
   active: -1,
   setActive: active => set({ active }),
-  setStill: still => set({ still }),
+  setStill: still => {
+    try { localStorage.setItem('gp-motion',still?'off':'on') } catch { /* private browser */ }
+    set({ still })
+  },
 }))
-motionQuery.addEventListener('change', e => useStore.getState().setStill(e.matches))
+motionQuery.addEventListener('change', () => useStore.setState({still:initial()}))

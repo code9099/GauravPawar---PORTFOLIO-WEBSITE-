@@ -15,9 +15,9 @@ const {sin,cos,PI,abs,sign} = Math
 const squircle = (x:number) => sign(x) * abs(x)**.755
 
 function glasses(head:T.Group, silver:T.Material) {
-  const acetate = finish('#292727',.34,.18)
+  const acetate = finish('#182134',.24,.27)
   const lens = new T.MeshStandardMaterial({
-    color:'#9faeb5',transparent:true,opacity:.039,depthWrite:false,roughness:.25,
+    color:'#9faeb5',transparent:true,opacity:.048,depthWrite:false,roughness:.25,
   })
   const reflection = new T.MeshBasicMaterial({
     color:'#e8efeb',transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide,
@@ -54,8 +54,7 @@ function glasses(head:T.Group, silver:T.Material) {
 
 function jacket(root:T.Group) {
   const neck = finish('#9a553a'), knit=finish('#16232b',.85)
-  const study=import.meta.env.DEV ? new URLSearchParams(location.search).get('study') : null
-  const coat=study==='paper'||study==='folio'?'#b64b37':study==='butter'||study==='film'?'#364550':'#e4cb67'
+  const coat='#ffce48'
   const wool=finish(coat,.93),lapel=finish(coat,.9),edge=finish(coat,.89)
   wool.map=lapel.map=twill()
   form(root,neck,[[.654,-2.035,.51],[v2?.539:.502,-1.606,.48],[v2?.483:.461,-1.25,.463],[.496,-.815,.516]],-.05)
@@ -83,6 +82,11 @@ function jacket(root:T.Group) {
       +.019*Math.sin(24*a-4*v+s)*Math.exp(-((v-.44)**2)*37)*sin(a)
     return [s*(r.x+offset+crease)*sin(a),
       r.y-.17*(1-u)**7*open,(r.z+offset+crease)*cos(a)-.055]
+  }
+  // Double-woven racing stripes inset along the raglan seams.
+  const trim=finish('#243f91',.82)
+  for(const side of [-1,1]) for(const [u,w] of [[.317,.021],[.348,.006]]){
+    part(root,surface(3,26,(i,j)=>panel(side,u+w*i,.03+.565*j,.009),false,side<0),trim)
   }
   const lengths=cloth.getLengths(200)
   for(const s of [-1,1]){
@@ -158,7 +162,7 @@ export function sculpt() {
   head.position.y=.75
   pivot.add(head)
   root.add(pivot,coat)
-  const silver=finish('#696c68',.38,.44)
+  const silver=finish('#93866b',.28,.57)
   const {eyes,expression}=face(head)
   const wind=hair(head)
   const frames=new T.Group()
