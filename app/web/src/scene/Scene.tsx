@@ -231,6 +231,14 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       }
     } else if (compact) camera.translateX(-camera.position.distanceTo(s.focus) * .12 * resume)
     if(inContact) frameCall(camera,s.focus,s.call,stacked,s.eased)
+    if(import.meta.env.DEV && pose!==null && !inContact){
+      const turn=new URLSearchParams(location.search).get('angle')
+      if(turn!==null){
+        camera.rotation.set(0,degToRad(Number(turn)),0)
+        s.focus.set(0,.14,0)
+        camera.position.set(0,0,1.82/Math.tan(degToRad(camera.fov/2))).applyQuaternion(camera.quaternion).add(s.focus)
+      }
+    }
     camera.updateMatrixWorld()
     s.sky.set(inContact?5:index,s.eased.x,s.eased.y,inContact?1+s.call:0)
 

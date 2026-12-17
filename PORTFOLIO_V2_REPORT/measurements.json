@@ -1,0 +1,47 @@
+{
+  "classic": {
+    "meshes": 80,
+    "tris": 144048,
+    "morphs": 15,
+    "keys": [],
+    "quality": "economy",
+    "width": 1280,
+    "height": 800,
+    "frames": 384,
+    "meanCalls": 50.278645833333336,
+    "p95": 17.199999999999818,
+    "fps": 59.39457850009305
+  },
+  "v2": {
+    "meshes": 84,
+    "tris": 149864,
+    "morphs": 21,
+    "keys": [
+      "smileLeft",
+      "smileRight",
+      "mouthPucker",
+      "mouthFunnel",
+      "jawOpen",
+      "cheekSquintLeft",
+      "cheekSquintRight",
+      "noseWrinkleLeft",
+      "noseWrinkleRight",
+      "blinkLeft",
+      "squintLeft",
+      "browInnerUp",
+      "browOuterUpLeft",
+      "browDownLeft",
+      "blinkRight",
+      "squintRight",
+      "browOuterUpRight",
+      "browDownRight"
+    ],
+    "quality": "economy",
+    "width": 1280,
+    "height": 800,
+    "frames": 378,
+    "meanCalls": 54.20899470899471,
+    "p95": 17.399999999999636,
+    "fps": 58.45595646039105
+  }
+}

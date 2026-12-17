@@ -1,3 +1,4 @@
+import { v2 } from './facial'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { finish, oval, surface, part } from './sculpt'
@@ -126,6 +127,20 @@ export function hair(head:T.Group) {
     }
     lock([[s*.769,.85,.264],[s*.97,.62,.213],[s*.984,.39,-.096],[s*1.044,.333,-.168]],.108,.42)
     lock([[s*.668,.232,-.598],[s*.834,-.049,-.543],[s*.779,-.463,-.51],[s*.706,-.49,-.404]],.082,.67)
+  }
+  // Bridge the exposed rear cap in profile with swept, overlapping locks.
+  if(v2) for(const sign of [-1,1]){
+    for(let j=0;j<7;j++){
+      const angle=.08+j*.215
+      const strand=(latitude:number,drift:number):V3=>{
+        const azimuth=angle+drift+.033*sin(j*2.7)
+        return [sign*.959*cos(azimuth)*cos(latitude),
+          .62+.81*sin(latitude),-.228-.922*sin(azimuth)*cos(latitude)]
+      }
+      lock([strand(1.34,-.24),strand(.99,-.12),strand(.61,.08),
+        strand(.27,.19),strand(-.13,.15),strand(-.51,.22),strand(-.97,.4)],
+        .142+.017*sin(j*3.8),.51,.24)
+    }
   }
   // A high wave folds out over the left temple. Secondary ribbons and
   // flyaways are authored in the same guide space as the larger locks.

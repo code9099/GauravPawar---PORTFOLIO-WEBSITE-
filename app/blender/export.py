@@ -30,6 +30,7 @@ def validate(path):
         raise ValueError("Two clips drive the same property")
     if any("uri" in image for image in model.get("images", [])):
         raise ValueError("Embed textures in the GLB")
+    return model
 
 
 def export():

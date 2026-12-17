@@ -223,3 +223,10 @@ The three proposed treatments were Signal to Star, Lens Notes, and Chapter Light
 - Peak main-suite CLS was 0.00097. The 1920 LCP reached 3,332 ms during concurrent tests and subpath desktop reached 2,544 ms. With separate Chrome contexts in isolation on loopback, 1920, 1440 and 390 LCP measured 1,048, 608 and 724 ms respectively. Five seconds of scrolling on Intel UHD Graphics with adaptive optics gave 59.8 and 60.0 animation callbacks per second at 1440×900 (1195×747 internal) and 390×844 (native), both with 17 ms p95. Physical phones, long thermal runs, Safari and real hosting conditions remain untested.
 - Verified all 31 static files, public asset equality, CRC, bundled link checks and licenses. app/gaurav-pawar-static.zip is 1,642,657 bytes, SHA-256 faa862d867a584368c975d0cc065b3b7619ddbd6b39b948a5a6a8199bdd9dfef. QA comparisons and Blender tooling stay outside dist. No external deployment, paid assets or new services.
 - The packaged contact test passed on desktop and phone viewports, including hold, reversal, replay and link navigation. Both sampled 157 callbacks over the lift, approximately 60 per second.
+
+## 2026-12-17 · Curious Mind V2, first review milestone
+
+- Preserved main at 2f2a11a and isolated the candidate on development/curious-mind-v2. Use ?portrait=v2 to opt in. The default portrait and published zip are unchanged.
+- Built split mouth topology, recessed lining and upper teeth, cheek and chin deformation, folded ear shells, nasal recesses, wider neck transition and rear crown guides. Added 18 independently named controls and a GLB metadata gate. Blender and bpy unavailable. No external assets.
+- Build including TypeScript and ESLint passed. Playwright checked finite nonempty targets and all expected names. Paired economy-mode submission cadence at 1280 × 800 was 59.39 classic versus 58.46 candidate. Reviewed desktop, mobile and pose captures and sampled both decoded recordings.
+- See PORTFOLIO_V2_REPORT/IMPLEMENTATION_STATUS.md. Keep pronounced mouth poses in development. Authored mouth, neck, grip and full-body work, hardware testing and phases 2–10 remain open.

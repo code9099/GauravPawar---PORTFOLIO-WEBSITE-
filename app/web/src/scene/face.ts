@@ -1,3 +1,4 @@
+import { v2, performer, level, seam, articulate, interior, pinna } from './facial'
 import * as T from 'three'
 import { finish, line, oval, part, surface } from './sculpt'
 import { makeEye } from './eyes'
@@ -40,7 +41,8 @@ function faceZ(x:number,y:number, section=slice(y)) {
     + .078*bell((ax-.121)/.065,(y+.385)/.077) - .04*bell(x/.153,(y+.49)/.056)
   const mouth = .008*bell((ax-.047)/.026,(y+.543)/.097) + .048*bell(x/.316,(y+.678)/.156) - .014*bell((ax-.289)/.075,(y+.605)/.073)
   const jaw = .067*bell(x/.336,(y+1.014)/.168) - .037*bell(x/.178,(y+.818)/.07)
-  return base + (brow+socket+cheek+nose+mouth+jaw)*(1-smoothstep(ax,.71,.83))
+  const contour=v2?.021*bell((ax-.47)/.24,(y+.29)/.17)-.041*bell((ax-.097)/.039,(y+.43)/.024):0
+  return base + contour + (brow+socket+cheek+nose+mouth+jaw)*(1-smoothstep(ax,.71,.83))
 }
 
 function complexion(x:number,y:number) {
@@ -100,17 +102,30 @@ export function face(head:T.Group) {
   const skin=finish('#ffffff',.74)
   skin.vertexColors=true
   skin.map=stubble()
-  const geometry=surface(152,110,(u,v)=>{
+  const geometry=surface(152,v2?111:110,(u,v)=>{
     const theta=(u-.5)*PI*2
-    const y=lerp(-1.245,1.3,.5-.5*cos(PI*v))
+    const j=Math.round(111*v)
+    const raw=v2?level(j>35?j-1:j):lerp(-1.245,1.3,.5-.5*cos(PI*v))
+    const t=T.MathUtils.clamp(slice(raw)[0]*sin(theta)/.31,-1,1)
+    const y=raw+(v2&&cos(theta)>0?(seam(t)-level(35))*bell((raw-level(35))/.181,0)*(1-smoothstep(abs(theta),.43,.82)):0)
     const section=slice(y)
-    const x=section[0]*sin(theta)
+    const x=(v2?slice(raw)[0]:section[0])*sin(theta)
     const z=cos(theta)>0 ? faceZ(x,y,section) : section[2]+section[1]*cos(theta)
     const tone=complexion(x,y)
     if(cos(theta)<0) tone.lerp(new T.Color('#ae6548'),smoothstep(-cos(theta),0,.45))
     return [x,y,z,tone]
   },true)
-  part(head,geometry,skin)
+  if(v2){
+    // Duplicate the lip boundary and remove the zero-area bridge.
+    const boundary=36*152
+    const indices=Array.from(geometry.index!.array).filter((_,i)=>Math.floor(i/(152*6))!==35)
+    // Weld both rows outside the aperture, including the corners.
+    geometry.setIndex(indices.map(i=>i>=boundary && i<boundary+152 && Math.abs(i-boundary-76)>=10?i-152:i))
+    geometry.computeVertexNormals()
+  }
+  const skull=part(head,geometry,skin)
+  const actor=v2?performer():undefined
+  const drivers=v2?[articulate(skull,'skin'),...interior(head,faceZ)]:[]
   const eyes:ReturnType<typeof makeEye>[]=[]
   const brown=finish('#401d20')
   const fold=finish('#90462f'), lip=finish('#89412f'), salmon=finish('#9f533a')
@@ -118,17 +133,26 @@ export function face(head:T.Group) {
   const curve = (s:number,pts:number[][]):V3[] => pts.map(([x,y,d])=>[s*x,y,faceZ(x,y)+d])
 
   for(const s of [-1,1]) {
+    if(v2) pinna(head,s)
+    else {
     oval(head,skinMid,[s*.879,-.182,-.016],[.177,.31,.134]).rotation.z=-s*.24
     oval(head,fold,[s*.929,-.154,.076],[.089,.205,.069]).rotation.z=-s*.26
     line(head,skinLight,[[s*.95,-.307,.118],[s*.973,-.13,.149],[s*.942,-.028,.146],
       [s*.899,-.029,.146],[s*.88,-.146,.16],[s*.889,-.233,.134]],.027,.4)
+    }
     oval(head,skinMid,[s*.869,-.236,.121],[.043,.064,.048])
 
-    eyes.push(makeEye(head,s,faceZ))
-    line(head,brown,curve(s,[[.051,-.435,.005],[.087,-.428,.009],[.118,-.418,.008],[.147,-.425,.003]]),.009,.53)
+    eyes.push(makeEye(head,s,faceZ,actor))
+    if(v2) {
+      const nostril=part(head,surface(24,6,(u,v)=>{
+        const x=.099+.044*v*cos(2*PI*u),y=-.43+.16*(x-.099)+.014*v*sin(2*PI*u)
+        return [s*x,y,faceZ(x,y)+.002]
+      },true,s>0),brown)
+      drivers.push(articulate(nostril,'nose'))
+    } else line(head,brown,curve(s,[[.051,-.435,.005],[.087,-.428,.009],[.118,-.418,.008],[.147,-.425,.003]]),.009,.53)
     line(head,fold,curve(s,[[.133,-.441,.003],[.165,-.413,.004],[.163,-.383,.001]]),.003,.5)
   }
-  const smile=(t:number)=>-.665+.046*t*t+.021*t-.008*bell(t/.26,0)
+  const smile=v2?seam:(t:number)=>-.665+.046*t*t+.021*t-.008*bell(t/.26,0)
   const lips:T.Mesh[]=[]
   for(const top of [false,true]) {
     const lipMesh=surface(48,8,(u,v)=>{
@@ -138,6 +162,18 @@ export function face(head:T.Group) {
       return [x,y,faceZ(x,y)+.004+arc*(.022*(1-v)+.014*sin(PI*v))]
     },false,!top)
     lips.push(part(head,lipMesh,top?lip:salmon))
+  }
+  if(actor){
+    drivers.push(articulate(lips[0],'lower'),articulate(lips[1],'upper'))
+    const edge=line(head,brown,Array.from({length:33},(_,i)=>{
+      const t=i/16-1,x=.31*t,y=seam(t)
+      return [x,y,faceZ(x,y)+.005+.023*(1-t*t)]
+    }),.007,.3)
+    drivers.push(articulate(edge,'upper'))
+    return {eyes,expression:(amount:number,wink:number)=>{
+      actor.update(amount,wink)
+      for(const drive of drivers) drive(actor.weights)
+    }}
   }
   lips.push(line(head,brown,Array.from({length:25},(_,i)=>{
     const t=i/12-1,x=.312*t,y=smile(t)

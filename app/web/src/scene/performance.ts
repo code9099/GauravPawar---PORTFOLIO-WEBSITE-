@@ -43,7 +43,7 @@ export function moodFor(frame:number,contact:boolean,call:number,wink:number,loo
 }
 
 export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<typeof makeEye>[],
-  glasses:T.Group, wind:T.Vector3, signal:(frame:number,t:number)=>void, expression:(value:number)=>void) {
+  glasses:T.Group, wind:T.Vector3, signal:(frame:number,t:number)=>void, expression:(value:number,wink:number)=>void) {
   const face={...poses.Idle}
   let yaw=0, pitch=0, attention=0, lag=0, bob=0
   const lastShadow=new T.Vector3(1,1,1)
@@ -61,7 +61,7 @@ export function performanceRig(pivot:T.Group, coat:T.Group, eyes:ReturnType<type
     glasses.rotation.z=.007*nudge
     const settle=smoothstep(call,.58,.83)
     const check=smoothstep(call,.01,.16)*(1-smoothstep(call,.47,.735))
-    expression(clamp(face.smile+.25*squint+.048*sin(t*1.61),0,1))
+    expression(clamp(face.smile+.25*squint+.048*sin(t*1.61),0,1),squint)
     // A softer performance for macro shots keeps the eye in the focal plane.
     const wide=1-smoothstep(frame,0,43)+smoothstep(frame,151,201)
     const weight=(.42+.58*wide)*(1-.7*settle)

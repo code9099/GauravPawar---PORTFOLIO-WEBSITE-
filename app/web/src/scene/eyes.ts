@@ -1,3 +1,4 @@
+import { shapes, type performer } from './facial'
 import * as T from 'three'
 import { finish, part, surface } from './sculpt'
 
@@ -67,7 +68,8 @@ function cornea(side:number) {
   })
 }
 
-export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>number) {
+export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>number,actor?:ReturnType<typeof performer>) {
+  const suffix=side===1?'Right':'Left'
   const pivot=new T.Group()
   pivot.name=side===1?'eye_right':'eye_left'
   pivot.position.set(.346*side,.002,.816)
@@ -78,6 +80,20 @@ export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>nu
     const open=build(false), shut=build(true)
     open.morphAttributes.position=[shut.attributes.position]
     open.morphAttributes.normal=[shut.attributes.normal]
+    if(actor){
+      const n=moving.length
+      const p=open.attributes.position.clone()
+      const uv=open.attributes.uv
+      for(let i=0;i<p.count;i++){
+        const v=uv.getY(i), arc=sin(PI*uv.getX(i))
+        const lift=[.029-.039*v,-.01*(1-v),-.01,.029*(1-v),.029,-.007][n]
+        p.setY(i,p.getY(i)+lift*arc)
+      }
+      p.name='squint'+suffix
+      shut.attributes.position.name='blink'+suffix
+      open.morphAttributes.position.push(p)
+      open.morphAttributes.normal.push(open.attributes.normal)
+    }
     const mesh=part(head,open,mat)
     mesh.castShadow=false
     moving.push(mesh)
@@ -142,11 +158,26 @@ export function makeEye(head:T.Group, side:number, depth:(x:number,y:number)=>nu
   velvet.vertexColors=true
   const browMesh=part(head,brow,velvet)
   browMesh.castShadow=false
+  const browDrive=actor&&shapes(browMesh,['browInnerUp','browOuterUp'+suffix,'browDown'+suffix],(key,x,y,z)=>{
+    const outer=smoothstep(abs(x),.16,.6)
+    const dy=key==='browInnerUp'?.079*(1-outer):key.startsWith('browDown')?-.063*(1-.61*outer):.066*outer
+    return [x,y+dy,z+depth(x,y+dy)-depth(x,y)]
+  })
   return (blink:number,interest:number,driftX:number,driftY:number) => {
     const yaw=pivot.rotation.y, pitch=pivot.rotation.x
     const closure=lerp(clamp(.049+pitch*.68-interest*.033,0,.19),1,blink)
-    for(const mesh of moving) mesh.morphTargetInfluences![0]=closure
+    const shut=actor?actor.set('blink'+suffix,closure):closure
+    for(const mesh of moving){
+      mesh.morphTargetInfluences![0]=shut
+      if(actor) mesh.morphTargetInfluences![1]=(1-shut)*Math.min(1,actor.weights['squint'+suffix]+.56*actor.weights['cheekSquint'+suffix])
+    }
+    if(actor&&browDrive){
+      actor.set('browInnerUp',interest*.38)
+      actor.set('browOuterUp'+suffix,interest*(side===1?.64:.33))
+      actor.set('browDown'+suffix,.29*blink-.4*interest)
+      browDrive(actor.weights)
+    }
     shell.uniforms.gaze.value.set(yaw*.213+driftX,-pitch*.125+driftY)
-    browMesh.position.y=(side===1?.036:.019)*interest-.009*blink-.04*pitch
+    browMesh.position.y=actor?-.04*pitch:(side===1?.036:.019)*interest-.009*blink-.04*pitch
   }
 }
