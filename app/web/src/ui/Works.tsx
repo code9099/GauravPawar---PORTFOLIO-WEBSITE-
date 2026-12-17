@@ -1,3 +1,4 @@
+import {site} from '../verse/routes'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import { projects, type Work } from '../data/works'
@@ -41,7 +42,7 @@ function Architecture({slug}:{slug:string}) {
     {slug==='anytimellm'&&<Switchboard/>}
     <h3>Technology stack</h3>
     <p>{stack}</p>
-    {capture && <figure><img src={import.meta.env.BASE_URL+'works/'+capture} width="1440" height="900" loading="lazy" alt={caption}/><figcaption>{caption}</figcaption></figure>}
+    {capture && <figure><img src={site('works/'+capture)} width="1440" height="900" loading="lazy" alt={caption}/><figcaption>{caption}</figcaption></figure>}
   </section>
 }
 

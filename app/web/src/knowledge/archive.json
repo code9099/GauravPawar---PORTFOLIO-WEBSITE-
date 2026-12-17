@@ -1,0 +1,39 @@
+[
+  {
+    "id": "bhashini",
+    "title": "Top 15 nationally",
+    "event": "BHASHINI Hackathon",
+    "category": "Hackathons",
+    "classification": "Team",
+    "project": "zariya",
+    "summary": "Our Zariya team ranked in the national Top 15 at the BHASHINI Hackathon.",
+    "contribution": "I integrated speech recognition and playback, built description generation and worked on pricing suggestions for a marketplace across nine Indian languages.",
+    "source": "Owner-confirmed team result",
+    "approved": true,
+    "verified": true
+  },
+  {
+    "id": "founder",
+    "title": "From code to customers",
+    "event": "AnytimeLLM",
+    "category": "Entrepreneurship",
+    "classification": "Founder",
+    "project": "anytimellm",
+    "summary": "I founded, developed and deployed AnytimeLLM, a revenue-generating conversational AI product for businesses.",
+    "contribution": "I built the multi-tenant platform and took it to paying customers. That included product positioning, pricing negotiations and onboarding.",
+    "source": "Owner-confirmed founder account",
+    "approved": true,
+    "verified": true
+  },
+  {
+    "id": "healthtech",
+    "title": "Top 3",
+    "event": "HealthTech & AI Innovation Hackathon",
+    "category": "Hackathons",
+    "classification": null,
+    "summary": "A Top 3 result at the HealthTech & AI Innovation Hackathon is in my archive. I don’t have approved details on the team or project here.",
+    "source": "Owner-confirmed ranking only",
+    "approved": true,
+    "verified": true
+  }
+]

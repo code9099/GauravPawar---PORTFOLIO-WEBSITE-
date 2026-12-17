@@ -4,3 +4,5 @@ dist/
 .env*
 test-results/
 __pycache__/
+
+/private/

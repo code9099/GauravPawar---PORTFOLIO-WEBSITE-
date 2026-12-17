@@ -1,7 +1,10 @@
 import { createRoot } from 'react-dom/client'
-import App from './App'
+import {lazy,Suspense} from 'react'
+import {room,places} from './verse/routes'
 import './styles.css'
 import './press.css'
 import './exhibition.css'
 
-createRoot(document.getElementById('root')!).render(<App />)
+const App=room?lazy(()=>import('./verse/Rooms')):lazy(()=>import('./App'))
+if(room)document.title=places.find(p=>p[0]===room)![1]+' — Gaurav Pawar'
+createRoot(document.getElementById('root')!).render(<Suspense fallback={null}><App/></Suspense>)

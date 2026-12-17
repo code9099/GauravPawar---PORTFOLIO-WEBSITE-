@@ -1,3 +1,4 @@
+import Directory from './verse/Directory'
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import { profile } from './data/profile'
@@ -69,6 +70,7 @@ function Hero({ progress, live }: {progress: MotionValue<number>; live:boolean})
       <header>
         <a className="brand" href="#home" aria-label="Gaurav Pawar, home"><Mark/></a>
         <nav aria-label="Sections">
+          <Directory/>
           <a href="#resume">Journey</a>
           <a href="#works">Work</a>
           <a href="#contact">Contact <span aria-hidden>↗</span></a>

@@ -1,3 +1,5 @@
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import source from '../../specs/PROFILE.json'
@@ -19,7 +21,19 @@ const profile = {
 }
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(),{
+    name:'static-room-entries',
+    writeBundle(options){
+      const dir=options.dir!
+      const page=readFileSync(resolve(dir,'index.html'),'utf8')
+        .replace(/<link rel="preload" as="image"[^>]*>/g,'')
+        .replaceAll('="./','="../')
+      for(const name of ['work','library','cafe','achievements']){
+        mkdirSync(resolve(dir,name),{recursive:true})
+        writeFileSync(resolve(dir,name,'index.html'),page)
+      }
+    }
+  }],
   build: {
     rollupOptions: {
       output: {
