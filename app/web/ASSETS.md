@@ -13,3 +13,7 @@
 | ../../specs/PROFILE.json | Owner-supplied personal information | Selected fields injected by vite.config.ts. Owner review required before public use. |
 
 The original portfolio art is for this project. No separate third-party media licenses are needed for it. The upstream MIT license covers upstream code only. Keep the licenses directory with each build. It also contains the earlier Mansalva and Cormorant Upright notices. Local reference screenshots belong outside the application and must stay out of published assets.
+
+## Curious Press edition
+
+The live ink treatment, proofLayer shader, press layout, accents, jacket stripes, studio poses, animation timing, static fallback captures and generated poster design are original to this portfolio. The browser renders posters locally with the existing OFL fonts, GP signature and original portrait. No new external media, runtime service or typeface was added. The report's test evidence stays outside the site archive.

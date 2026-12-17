@@ -1,7 +1,7 @@
 /* The Curious Press · paper, ultramarine, vermilion */
 :root{--blue:#183ab9;--red:#f64321;--paper:#faf2dc;--ink:#172241;--clay:#d83c1b;--night:#111e57;--accent:#ffdd52;background:var(--paper)}
 .hero{color:var(--blue);--ink:var(--blue);--gutter:5vw;--inset:2.7svh}
-.brand{min-height:44px}
+.brand{min-width:44px;min-height:44px}
 .hero nav a,.hero .socials a{font-weight:580}
 .hero nav a{font-size:clamp(14px,1.18vw,21px)}
 .hero nav a:hover,.hero .socials a:hover{color:#af3114}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaurav Pawar · The Curious Press · Review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1320px;font:17px/1.52 system-ui;background:#faf2dc;color:#183896}
+h1,h2{letter-spacing:-.055em;line-height:1.04}h1{font-size:clamp(48px,8vw,110px);margin:20px 0}
+h2{font-size:clamp(32px,5vw,66px);margin:1.2em 0 .5em}em{font:italic 1em Georgia;color:#c23a1d}a{color:inherit}
+img,video{display:block;width:100%;max-height:76vh;object-fit:contain;object-position:center}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:26px}
+figure{margin:0}figcaption{margin:.5em 0 1.1em;font-size:15px}
+#compare{position:relative;aspect-ratio:1.6;box-shadow:6px 6px #ff4725}
+#compare img{position:absolute;inset:0;max-height:none}
+#cover{clip-path:inset(0 0 0 var(--cut,35%))}
+#compare:after{content:"";position:absolute;top:0;height:100%;left:var(--cut,35%);border-left:2px solid #ff4725}
+input{accent-color:#dd3920;width:100%;display:block;margin:12px 0}
+video{background:#102470}p{max-width:72ch}small{font-weight:bold;letter-spacing:.13em}
+</style>
+<small>GAURAV PAWAR &nbsp; / &nbsp; CREATIVE REVIEW</small>
+<h1>The Curious <em>Press</em></h1>
+<p>A live Three.js sitter, a print you can keep and an illustrated exhibition of three engineering projects. <a href="http://127.0.0.1:5192/">Open local portfolio ↗</a></p>
+<div id="compare"><img src="screenshots/before.png" alt="Original blue-grey cover"><img id="cover" src="screenshots/1440x900-live-hero.jpg" alt="New cream, cobalt and vermilion cover"></div>
+<label><input type="range" min="0" max="100" value="35" oninput="document.getElementById('compare').style.setProperty('--cut',this.value+'%')">Drag to compare the earlier portrait on the left with the new cover on the right.</label>
+<h2>Three <em>directions</em></h2>
+<section>
+<figure><img src="screenshots/press.png" alt="Print studio"><figcaption>01 · Print studio. Selected for the ink silhouette and interactive poster.</figcaption></figure>
+<figure><img src="screenshots/film.png" alt="Film titles"><figcaption>02 · Film titles. Warm light, with less separation around the coat.</figcaption></figure>
+<figure><img src="screenshots/folio.png" alt="Field notebook"><figcaption>03 · Field notebook. Strong paper textures, with a competing diagonal.</figcaption></figure>
+</section>
+<h2>The <em>performances</em></h2>
+<p>Players start near the action. The full recordings include page load. Use the video controls to scrub through the actions.</p>
+<section>
+<figure><video controls preload="none" poster="screenshots/edition-1.png" src="recordings/studio.webm#t=3.5"></video><figcaption>Portrait editions and the moving construction grid.</figcaption></figure>
+<figure><video controls preload="none" poster="screenshots/1440x900-live-contact.jpg" src="recordings/phone.webm#t=13.7"></video><figcaption>Phone pickup on desktop.</figcaption></figure>
+<figure><video controls preload="none" poster="screenshots/390x844-live-contact.jpg" src="recordings/mobile-phone.webm#t=6.7"></video><figcaption>Phone pickup on mobile.</figcaption></figure>
+<figure><video controls preload="none" poster="screenshots/panel2-1440.png" src="recordings/reverse.webm#t=5.3"></video><figcaption>Rapid changes of scroll direction.</figcaption></figure>
+</section>
+<h2>Three <em>editions</em></h2>
+<section><img src="screenshots/edition-1.png" alt="Wink print"><img src="screenshots/edition-2.png" alt="Curious print"><img src="screenshots/edition-3.png" alt="Thoughtful print"></section>
+<h2>Engineering <em>on paper</em></h2>
+<section><img src="screenshots/layer-1280.png" alt="Face surface view"><img src="screenshots/focus-2-1280.png" alt="Jacket construction"><img src="screenshots/handoff.png" alt="Human handoff decision"></section>
+<h2>The <em>exhibition</em></h2>
+<section><img src="screenshots/panel1-1440.png" alt="AnytimeLLM"><img src="screenshots/panel2-1440.png" alt="Zariya"><img src="screenshots/panel3-1440.png" alt="JanConnect"></section>
+<h2>Mobile <em>sequence</em></h2>
+<a href="mobile.png"><img src="mobile.png" alt="Eight mobile views"></a>
+<p><a href="desktop.png">Desktop views</a> · <a href="fallback.png">Fallbacks</a> · <a href="README.md">Technical report</a></p>
+</html>

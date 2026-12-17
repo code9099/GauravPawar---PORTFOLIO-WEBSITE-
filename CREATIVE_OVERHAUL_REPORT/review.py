@@ -17,6 +17,7 @@ with sync_playwright() as pw:
   for v in views:
    if v in ['fixed','still']:continue
    if v=='print': p.locator('.print').click();p.wait_for_selector('.proof img',timeout=12000)
+   elif v=='layer': p.locator('.reveal').first.click();p.wait_for_timeout(1150)
    elif v=='next': p.locator('.another').click();p.wait_for_timeout(1900)
    elif v=='case': p.locator('.index button').first.click()
    elif v=='diagram': p.locator('.architecture').evaluate("el=>el.scrollIntoView({behavior:'instant'})")
@@ -26,10 +27,11 @@ with sync_playwright() as pw:
     p.goto(base+'?pose=3.24&call='+str(int(v[4:])/100)+'#contact')
     p.wait_for_selector('canvas[data-call]')
    elif v not in ['home','poster']:
+    if 'call=' in p.url: load=p.goto(base);p.wait_for_selector('canvas[data-ready]')
     p.locator('#'+v).evaluate("el=>el.scrollIntoView({behavior:'instant'})")
     if v=='contact' and 'still' not in views:p.wait_for_selector('canvas[data-call=hold]')
     p.wait_for_timeout(1550)
-   p.wait_for_timeout(550)
+   p.wait_for_timeout(950)
    p.screenshot(path=a/(v+'-'+str(w)+'.png'))
    print(v,w,p.evaluate("document.documentElement.scrollWidth"))
   p.context.close()

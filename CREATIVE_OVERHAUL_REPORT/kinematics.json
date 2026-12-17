@@ -1,0 +1,15 @@
+{
+  "maxStep": 0.02300720158638013,
+  "armError": 8.881784197001252e-16,
+  "drift": 0,
+  "states": [
+    "OnStand",
+    "Approaching",
+    "Grasped",
+    "Lifted",
+    "AtEar",
+    "Returning",
+    "Released"
+  ],
+  "samples": 1013
+}

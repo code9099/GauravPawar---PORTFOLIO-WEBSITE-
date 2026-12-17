@@ -54,13 +54,13 @@ with sync_playwright() as pw:
         page.keyboard.press('End')
         expect(page.locator('.progress button').last).to_have_attribute('aria-current','step')
         page.wait_for_timeout(750)
-        # A five-second RAF sample includes the entry, pickup and short hold.
+        # A seven-second RAF sample includes the entry, pickup and short hold.
         stats=page.evaluate("""async ()=>{
           const c=document.querySelector('canvas'),footer=document.querySelector('footer')
           const start=performance.now(),times=[],frames=[],states=[]
           let last=start,held=0
           const bottom=footer.getBoundingClientRect().top+scrollY
-          while(performance.now()-start<5000){
+          while(performance.now()-start<7000){
             const now=await new Promise(requestAnimationFrame),t=now-start
             if(t<1150) scrollTo({top:bottom-innerHeight*Math.max(0,1-t/1050),behavior:'instant'})
             const state=c.dataset.call
@@ -73,6 +73,7 @@ with sync_playwright() as pw:
         }""")
         print(w,stats,flush=True)
         assert stats['states'][-3:]==['enter','lift','hold'],stats
+        assert 4950 <= stats['held']-stats['times'][-2] <= 6200,stats
         page.locator('.back').click()
         expect(canvas).to_have_attribute('data-frame','0',timeout=20000)
         expect(page.locator('[data-call]')).to_have_count(0)
