@@ -10,4 +10,3 @@ const path=location.pathname.replace(/index\.html$/,'').replace(/\/$/,'')
 export const room:Room=places.find(([key])=>key && path.endsWith('/'+key))?.[0]??''
 const base=room?path.slice(0,-room.length):path+'/'
 export const site=(key='')=>base+key.replace(/^\//,'')
-

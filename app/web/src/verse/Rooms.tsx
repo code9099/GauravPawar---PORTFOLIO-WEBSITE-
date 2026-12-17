@@ -2,6 +2,7 @@ import {lazy,Suspense} from 'react'
 import {room,site,places} from './routes'
 import Directory from './Directory'
 import {Mark} from '../ui/Orbit'
+import {useStore} from '../store'
 import './rooms.css'
 const experiences={
   cafe:lazy(()=>import('./Cafe')),
@@ -11,7 +12,7 @@ const experiences={
 }
 export default function Rooms(){
   const Room=experiences[room||'cafe']
-  return <div className={'verse '+room}>
+  return <div className={'verse '+room+(useStore(s=>s.still)?' still':'')}>
     <div className="mapbar"><a href={site()} aria-label="Home"><Mark/></a>
     <span>{places.findIndex(p=>p[0]===room)+1} / 5</span>
     <Directory/></div>

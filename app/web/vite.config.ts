@@ -23,10 +23,29 @@ export default defineConfig({
   base: './',
   plugins: [react(),{
     name:'static-room-entries',
+    buildStart(){
+      const ids=new Set<string>(['log'])
+      for(const key of ['books','posts','archive']){
+        const file=resolve('src/knowledge',key+'.json')
+        this.addWatchFile(file)
+        for(const r of JSON.parse(readFileSync(file,'utf8'))){
+          if(r.approved!==true||r.verified!==true||!r.source?.trim()||!/^([a-z0-9-]+)$/.test(r.id)||ids.has(r.id))
+            this.error('Review approval, evidence and unique IDs in '+file)
+          ids.add(r.id)
+          for(const link of [r.post,key==='posts'?r.source:null]){
+            if(link&&!/^https:\/\//.test(link))this.error('Use HTTPS sources in '+file)
+          }
+          for(const asset of [r.cover,r.media]){
+            if(asset&&(!/^[a-z0-9_./-]+$/i.test(asset)||asset.includes('..')||asset.startsWith('/')))
+              this.error('Use public, local media in '+file)
+          }
+        }
+      }
+    },
     writeBundle(options){
       const dir=options.dir!
       const page=readFileSync(resolve(dir,'index.html'),'utf8')
-        .replace(/<link rel="preload" as="image"[^>]*>/g,'')
+        .replace(/<link rel="preload" as="image".*?\/>/g,'')
         .replaceAll('="./','="../')
       for(const name of ['work','library','cafe','achievements']){
         mkdirSync(resolve(dir,name),{recursive:true})

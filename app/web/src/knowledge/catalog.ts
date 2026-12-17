@@ -50,4 +50,3 @@ export const facts:Fact[]=[
  ...books.map(b=>fact(b.id,b.title+'|books|read|reading|library',b.title+' by '+b.author+' — '+b.status+'. '+(b.notes||b.review||''),b.title,site('library/#'+b.id),b.source)),
  ...posts.map(p=>fact(p.id,[p.title,...p.topics].join('|'),p.summary,p.title,p.kind==='writing'?site('library/#'+p.id):p.source,p.source))
 ].filter(published)
-

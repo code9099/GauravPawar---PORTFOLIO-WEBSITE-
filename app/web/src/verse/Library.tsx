@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {books,posts,type Book} from '../knowledge/catalog'
+import {useStore} from '../store'
 import Studio from './Studio'
 import {site} from './routes'
 // An empty prop is deliberately outside the reading-history collection.
@@ -17,6 +18,7 @@ function Page({book,close}:{book:Book;close:()=>void}){
  <small>{book.source}</small></dialog>
 }
 export default function Library(){
+ const still=useStore(s=>s.still)
  const [filter,setFilter]=useState('All'),[genre,setGenre]=useState('All genres')
  const [id,select]=useState(location.hash.slice(1))
  const [ready,show]=useState(false)
@@ -28,9 +30,9 @@ export default function Library(){
   return ()=>window.removeEventListener('hashchange',sync)
  },[])
  useEffect(()=>{
-  const timer=setTimeout(()=>show(!!book),book?610:0)
+  const timer=setTimeout(()=>show(!!book),book&&!still?610:0)
   return ()=>clearTimeout(timer)
- },[book])
+ },[book,still])
  function choose(key:string){
    if(key===id){show(true);return}
    location.hash=key

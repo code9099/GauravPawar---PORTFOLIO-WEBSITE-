@@ -155,7 +155,8 @@ export default function Works() {
   const gallery = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const {scrollYProgress} = useScroll({target:gallery,offset:['start start','end end']})
-  const [range,setRange] = useState(0)
+  // A standalone gallery starts at y=0. Reserve scroll space before Motion measures its first frame.
+  const [range,setRange] = useState(()=>location.pathname.includes('/work')?window.innerWidth*3:0)
   const stops=useRef([0])
   const [current,setCurrent]=useState(0)
   const selected=useRef(0)
@@ -225,7 +226,7 @@ export default function Works() {
     <div className="wk-gallery" ref={gallery} style={still ? {} : {height:'calc(100dvh + '+range+'px)'}}>
       <div className="sticky">
         <motion.div className="index" inert={!still&&current!==0} style={still ? {opacity:1} : {opacity:fade,pointerEvents:accessible}}>
-          <h2 id="works-title"><small>03 / 04</small>Selected <em>work</em></h2>
+          <h2 id="works-title"><small>{location.pathname.includes('/work')?'The Workshop':'03 / 04'}</small>Selected <em>work</em></h2>
           {projects.map((project,i) => <button key={project.slug} aria-haspopup="dialog"
             onPointerEnter={()=>window.dispatchEvent(new CustomEvent('project-gaze',{detail:i}))}
             onPointerLeave={()=>window.dispatchEvent(new CustomEvent('project-gaze',{detail:-1}))}
