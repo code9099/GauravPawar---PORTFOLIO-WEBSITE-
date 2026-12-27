@@ -21,7 +21,7 @@ const profile = {
 }
 const policy = [
   "default-src 'self'", "base-uri 'none'", "object-src 'none'", "form-action 'self'",
-  "script-src 'self' https://open.spotify.com/embed/iframe-api/",
+  "script-src 'self' https://open.spotify.com/embed/iframe-api/ https://embed-cdn.spotifycdn.com/_next/static/",
   "frame-src https://open.spotify.com", "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:", "font-src 'self' data:", "media-src 'self' blob:",
   "worker-src 'self' blob:", "connect-src 'self' blob: data:"
