@@ -9,6 +9,7 @@ parser.add_argument('url', nargs='?', default='http://127.0.0.1:5174/')
 parser.add_argument('--channel', default='chrome', help='Use chromium for the bundled browser')
 parser.add_argument('--out', default='test-results/dev')
 parser.add_argument('--quick', action='store_true')
+parser.add_argument('--only', help='Comma separated cases such as 390x844-still')
 args = parser.parse_args()
 out = Path(args.out)
 out.mkdir(parents=True, exist_ok=True)
@@ -107,6 +108,10 @@ def smoke(browser,w,h,mode):
         live = mode=='live'
         if live:
             expect(page.locator('canvas')).to_have_attribute('data-frame','0',timeout=25000)
+        elif mode=='still':
+            # Reduced motion holds the same live portrait instead of swapping in a flat plate.
+            expect(page.locator('canvas')).to_have_attribute('data-motion','reduced',timeout=25000)
+            expect(page.locator('canvas')).to_have_attribute('data-ready','true',timeout=25000)
         else:
             expect(page.locator('canvas')).to_have_count(0)
         page.wait_for_timeout(1350)
@@ -147,7 +152,10 @@ def smoke(browser,w,h,mode):
             page.locator('.advance').click()
             if live:
                 expect(page.locator('canvas')).to_have_attribute('data-frame','250',timeout=20000)
-            page.wait_for_function("Math.abs(document.querySelector('.project').getBoundingClientRect().left)<3")
+            for _ in range(300):
+                if abs(page.locator('.project').first.bounding_box()['x'])<3: break
+                page.wait_for_timeout(100)
+            else: raise AssertionError('First project did not align')
             expect(page.locator('.progress button').nth(1)).to_have_attribute('aria-current','step')
         else:
             reach(page,'#works',None)
@@ -188,10 +196,13 @@ def smoke(browser,w,h,mode):
         page.wait_for_timeout(300)
         assert page.evaluate('scrollY')==0
         if mode=='live' and w==1440:
-            page.locator('.motion').click()
-            expect(page.locator('canvas')).to_have_count(0)
-            page.locator('.motion').click()
-            expect(page.locator('canvas')).to_have_attribute('data-ready','true',timeout=18000)
+            for label,state in [('Reduced','reduced'),('Full','full')]:
+                page.locator('.settings-button').click()
+                page.locator('dialog.settings label').filter(has_text=label).first.click()
+                expect(page.locator('html')).to_have_attribute('data-motion',state)
+                page.keyboard.press('Escape')
+                expect(page.locator('.settings-button')).to_be_focused()
+                expect(page.locator('canvas')).to_have_attribute('data-ready','true')
         assert not errors, errors[:5]
         print('PASS', name, metrics[name],flush=True)
     except Exception as exc:
@@ -204,10 +215,10 @@ def smoke(browser,w,h,mode):
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel=args.channel,headless=True,args=['--enable-unsafe-swiftshader'])
     print('Chrome',b.version,flush=True)
-    for w,h in (sizes[:2] if args.quick else sizes):
-        smoke(b,w,h,'live')
-    smoke(b,390,844,'still')
-    smoke(b,1440,900,'poster')
+    cases=[(w,h,'live') for w,h in (sizes[:2] if args.quick else sizes)]+[(390,844,'still'),(1440,900,'poster')]
+    for w,h,mode in cases:
+        if not args.only or f'{w}x{h}-{mode}' in args.only.split(','):
+            smoke(b,w,h,mode)
     b.close()
 (out/'metrics.json').write_text(json.dumps(metrics,indent=2),encoding='utf8')
 if failures:

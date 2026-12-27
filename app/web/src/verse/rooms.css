@@ -1,7 +1,7 @@
 .verse{--forest:#164337;min-height:100dvh;position:relative;background:var(--paper);color:var(--forest)}
-.mapbar{position:absolute;inset:0 0 auto;display:flex;align-items:center;padding:1.8vh 4vw;color:var(--paper);gap:18px;z-index:5;background:linear-gradient(#0a171b77,transparent)}
+.mapbar{position:absolute;inset:0 0 auto;display:flex;align-items:center;padding:1.8vh 4vw;color:var(--paper);gap:18px;z-index:5;background:linear-gradient(#0a171be0,#0a171b8c 55%,transparent)}
 .mapbar a{display:grid;place-content:center;height:48px}
-.mapbar svg:not(.doorbell svg){width:58px}
+.mapbar>a svg{width:58px}
 .mapbar span,.pin small,.story small,.roomtag{font:600 12px monospace;letter-spacing:.07em;text-transform:uppercase}
 .mapbar .doorbell{margin-left:auto;padding:0 17px;background:var(--paper);color:var(--ink);border-radius:44px}
 .mapbar .doorbell:hover,.verse button.action:hover{background:#ffda42}
@@ -91,10 +91,26 @@ dialog.story:not(.proof){width:min(620px,91vw);padding:clamp(21px,4vw,48px);colo
  .counter input{font-size:16px}
  .prompts{align-self:stretch;gap:12px}.prompts button{font-size:13px}
  .slip{gap:10px;font-size:12px}.slip span{line-height:1.24}
- .mapbar{padding-block:8px}.mapbar svg:not(.doorbell svg){width:46px}
+ .mapbar{padding-block:8px}.mapbar>a svg{width:46px}
 }
 @media(max-height:510px) and (orientation:landscape){
  .cafe .set,.reading .set,.wall .set{min-height:86svh}
  .tabletop{top:26svh}
 }
-@media(prefers-reduced-motion:reduce){.verse *{animation:none!important;transition:none!important}}
+
+.wall-memory-link{display:flex;width:fit-content;margin-top:1rem}
+
+/* Arrival. The room is named while its set loads, then the eye opens on it. */
+.mapbar span{font:640 clamp(14px,1.1vw,17px)/1 var(--display);letter-spacing:-.02em;text-transform:none}
+.mapbar .settings-button{color:inherit;margin-left:-8px}
+.threshold{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:12vh;color:#fff3dd;text-align:center}
+.threshold span{font:640 clamp(14px,1.2vw,18px) var(--display)}
+.threshold em{font:italic 400 clamp(64px,10vw,168px)/.95 var(--serif);letter-spacing:-.035em}
+.threshold{animation:threshold-in .5s .12s var(--ease) both}
+.threshold[data-stage=out]{animation:threshold-out .34s ease-in both}
+@keyframes threshold-in{from{opacity:0}}
+@keyframes threshold-out{to{opacity:0}}
+:root[data-motion=full] .verse :is(.place,.lab,.exhibit)>canvas:not([data-ready]){opacity:0}
+:root[data-motion=full] .verse :is(.place,.lab,.exhibit)>canvas[data-ready]{animation:open-eye .95s var(--ease)}
+@media(max-width:480px){.mapbar{gap:10px}.mapbar span{font-size:13px}}
+:is(.review,.on-repeat)>.mapbar{color:var(--blue);background:none}

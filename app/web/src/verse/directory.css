@@ -1,20 +1,24 @@
 .doorbell{display:flex;align-items:center;justify-content:center;min-height:44px;gap:6px;font-weight:650;font-size:clamp(14px,1.18vw,21px)}
 .chrome .doorbell{box-shadow:inset 0 -2px var(--red)}
 .doorbell:hover{color:var(--clay)}
-dialog.directory:not(.proof){width:min(660px,91vw);background:#fff5de;color:#132f99;box-shadow:6px 6px #fb512d}
-.directory>div{padding:clamp(20px,5vw,52px)}
+dialog.directory:not(.proof){width:min(560px,94vw);max-height:96dvh;background:#fff5de;color:#132f99;box-shadow:6px 6px #fb512d}
+.directory>div{padding:clamp(20px,4.4vw,44px)}
 .directory button{float:right;font-size:30px;line-height:1;min-width:44px;height:44px;text-align:center}
-.directory small,.directory span{font:650 11px monospace;letter-spacing:.12em}
-.directory h2{font-size:clamp(37px,7vw,73px);margin:20px 0 34px}
+.directory h2{font-size:clamp(40px,7vw,66px);line-height:1;margin:0 0 22px;font-weight:820;letter-spacing:-.065em}
 .directory h2 em{color:var(--clay)}
-.directory a{display:flex;align-items:center;gap:18px;min-height:65px;border-top:1px solid #16369544}
-.directory strong{font-weight:650;letter-spacing:-.04em;font-size:clamp(16px,3vw,24px)}
-.directory i{font:italic 20px var(--serif);margin-left:auto}
-.directory a:is(:hover,[aria-current]){color:#b32c10}
-.directory b{font-weight:400}
+.directory nav{display:block}
+.directory nav a{display:flex;align-items:baseline;gap:18px;min-height:56px;padding:12px 0 10px;border-top:1px solid #16369533;transition:color .2s,padding-left .35s var(--ease)}
+.directory nav a::after{display:none}
+.directory strong{font-weight:680;letter-spacing:-.045em;font-size:clamp(20px,3vw,26px)}
+.directory i{font:italic clamp(18px,2.6vw,22px) var(--serif);margin-left:auto;color:#3d4d8d}
+.directory nav a:is(:hover,:focus-visible){color:#b32c10;padding-left:9px}
+.directory [aria-current]{color:#b32c10}.directory [aria-current] i{color:inherit}
+.directory .express{display:block;border-top:2px solid var(--red);margin-top:0;padding-top:16px;font-size:15px;min-height:44px}
+.directory .express span{font-weight:680;text-decoration:underline;text-underline-offset:5px;color:inherit;white-space:nowrap}
+.directory .express:hover{color:#b32c10}
+@media(max-height:620px){.directory>div{padding-block:12px}.directory h2{font-size:32px;margin-bottom:6px}.directory nav a{min-height:44px;padding:8px 0 5px}}
 @media(max-width:640px){
- .directory i{display:none}.directory b{margin-left:auto}
- .hero nav:has(.doorbell){gap:3.4vw}.hero nav:has(.doorbell) :is(a,button){font-size:clamp(12px,3.2vw,15px);min-width:0}
+ .hero nav:has(.doorbell){gap:2.4vw}.hero nav:has(.doorbell) :is(a,button){font-size:clamp(12px,3.2vw,15px);min-width:44px;justify-content:center}
  .hero nav .doorbell{gap:3px}.hero nav .doorbell svg{width:16px}
  .hero nav:has(.doorbell) a span{display:none}
 }

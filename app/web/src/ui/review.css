@@ -1,0 +1,33 @@
+/* Reads in half a minute, prints on one sheet, needs no 3D. */
+.verse.review{background:#fdf8ea;color:#172241}
+.verse :is(.review,.music-page){font:16px/1.5 var(--display)}
+main.review{max-width:1080px;margin:auto;padding:104px 5vw 70px}
+.review header{position:static;display:block;border-bottom:3px solid var(--blue);padding-bottom:20px}
+.review h1{font:850 clamp(46px,8vw,104px)/.9 var(--display);letter-spacing:-.075em;color:var(--blue);margin:0 0 14px -.05em}
+.review .role{font:italic clamp(24px,3vw,36px)/1.1 var(--serif);color:#b03112}
+.review .lead{font-size:clamp(17px,1.6vw,20px);max-width:56ch;margin-top:10px}
+.reach{display:flex;flex-wrap:wrap;gap:0 26px;list-style:none;margin-top:12px}
+.review :is(.reach,.go) :is(a,button),.review>nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:640;color:var(--blue);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px;text-decoration-color:var(--red)}
+.review :is(.reach,.go,nav) :is(a,button):hover{color:#b03112}
+main.review>section{display:grid;grid-template-columns:minmax(150px,1fr) 4fr;gap:8px 30px;padding:26px 0 18px;border-bottom:1px solid #17224130}
+.review h2{font:italic 400 28px/1.1 var(--serif);letter-spacing:-.01em;color:var(--blue)}
+.review article{display:block;padding-bottom:16px}
+.review article+article{border-top:1px solid #17224122;padding-top:16px}
+.review h3{font:780 27px/1.1 var(--display);letter-spacing:-.05em;color:var(--blue)}
+.review .meta{font-weight:640;margin:3px 0 6px}
+.review article p{max-width:68ch}
+.review .stack{font-size:14px;color:#4b5570;margin-top:5px}
+.review .go{display:flex;flex-wrap:wrap;gap:0 22px;font-size:15px}
+.review dl>div{display:grid;grid-template-columns:120px 1fr;gap:4px 18px;padding:5px 0}
+.review dt{font-weight:680}.review dd span{display:block}
+.review>nav{display:flex;flex-wrap:wrap;gap:0 30px;padding-top:20px}
+.review>nav a::after{display:none}
+@media(max-width:700px){main.review{padding:76px 6vw 50px}main.review>section{display:block}.review h2{margin-bottom:12px}.review dl>div{grid-template-columns:1fr;gap:0;padding:7px 0}}
+@media print{
+ @page{margin:14mm}
+ .verse.review{background:none}.review>.mapbar,.review>nav,.reach li:last-child{display:none!important}
+ main.review{padding:0;max-width:none;font-size:10.5pt;line-height:1.36}
+ .review h1{font-size:38pt}.review h2{font-size:16pt}.review h3{font-size:14pt}.review .role{font-size:16pt}.review .lead{font-size:11.5pt}
+ main.review>section{padding:10px 0 6px;break-inside:auto}.review article{break-inside:avoid;padding-bottom:7px}.review article+article{padding-top:7px}
+ .review :is(.reach,.go) a{min-height:0}
+}

@@ -16,4 +16,4 @@ The engineering challenge was to carry the maker’s context from speech into a 
 
 ## Team outcome
 
-Zariya placed in the national Top 15 at the BHASHINI Hackathon. The ranking belongs to our team.
+Zariya was built by our team for an AWS hackathon.

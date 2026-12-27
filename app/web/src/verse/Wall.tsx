@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {milestones,categories,caseURL,type Achievement} from '../knowledge/catalog'
 import {site} from './routes'
-import Studio from './Studio'
+import Gallery from './Gallery'
 
 function Story({entry,close}:{entry:Achievement;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
@@ -19,7 +19,7 @@ function Story({entry,close}:{entry:Achievement;close:()=>void}){
   {entry.writing&&<a href={site('library/#'+entry.writing)}>Reading room ↗</a>}
  </dialog>
 }
-export default function Wall(){
+function Archive(){
  const [category,filter]=useState('All')
  const [id,set]=useState(location.hash.slice(1))
  useEffect(()=>{
@@ -30,8 +30,9 @@ export default function Wall(){
  const active=milestones.find(m=>m.id===id)
  const list=milestones.filter(m=>category==='All'||m.category===category||(category===categories[0]&&m.project))
  return <main className="wall">
-  <Studio place="achievements" intent={active?'Smiling':'Curious'}/>
-  <section><h1>The Milestone <em>Wall.</em></h1>
+
+  <section><h1>The Memory <em>Wall.</em></h1>
+
    <select aria-label="Filter milestones" value={category} onChange={e=>filter(e.target.value)}>
     {['All',...categories].map(c=><option key={c} value={c}>{c==='All'?'All entries':c}</option>)}
    </select>
@@ -43,4 +44,8 @@ export default function Wall(){
   </section>
   {active&&<Story entry={active} close={()=>{history.replaceState(null,'',location.pathname);set('')}}/>}
  </main>
+}
+export default function Wall(){
+ const [archive,set]=useState(!!location.hash)
+ return archive?<><button className="back-exhibit" onClick={()=>{history.replaceState(null,'',location.pathname);set(false)}}>← Exhibition</button><Archive/></>:<Gallery archive={()=>set(true)}/>
 }

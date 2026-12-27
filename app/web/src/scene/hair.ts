@@ -50,21 +50,26 @@ export function hair(head:T.Group) {
         float fine=1.-smoothstep(.004,.019,footprint);
         float stripe=.43*sin(u*37.)+.31*cos(u*94.)+
           fine*(.32*sin(u*211.+comb.y*2.)+.21*sin(u*455.));
-        float strand=1.+stripe*.38;
+        float strand=1.+stripe*.32;
+        float grain=sin(comb.x*11.+comb.y*.7);
+        float rough=.85+.14*grain;
+        float ridge=.5+.5*cos(6.283185*comb.x*2.);
         float expose=smoothstep(.01,.42,comb.y);
         float rim=pow(1.-max(0.,dot(view,n)),2.8);
         vec3 light=normalize(vec3(-.62,.88,.25));
         vec3 back=normalize(vec3(.78,.62,-.44));
         float key=max(0.,dot(n,light)), warm=max(0.,dot(n,back));
         vec3 cool=vec3(.35,.43,.65), sun=vec3(.98,.74,.59);
-        float soft=sheen(tangent+.14*n,view+light,13.);
-        float sharp=sheen(tangent-.24*n,view+back,53.+15.*sin(7.*u));
+        float soft=sheen(tangent+.14*n,view+light,18.*rough);
+        float sharp=sheen(tangent-.24*n,view+back,54.*rough+15.*sin(7.*u));
         vec3 c=vec3(.015,.011,.009)+vec3(.009,.008,.007)*n.y;
         c+=cool*key*(.079*soft+.021)+sun*warm*(.088*sharp+.059);
         c+=vec3(.034,.03,.025)*max(n.z,0.)*sheen(tangent+.21*n,view+light,31.);
         float silk=sheen(tangent+.07*stripe*n,view+light,87.);
         c+=vec3(.031,.033,.039)*silk*key*(.65+.35*stripe);
-        c*=strand*(.26+.74*expose);
+        c*=strand*(.31+.69*expose)*(.91+.1*ridge);
+        c+=vec3(.07,.046,.031)*warm*sheen(tangent-.12*n,view+back,26.)*expose;
+        c+=vec3(.028,.029,.037)*key*soft*fine*ridge;
         c+=rim*(sun*warm*.19+cool*key*.16);
         c=traceSurface(c,comb,vec2(4.,7.),.5+localX*.4,clamp(n.z,0.,1.));
         gl_FragColor=vec4(max(c,vec3(.002)),1.);
@@ -79,7 +84,7 @@ export function hair(head:T.Group) {
     const guide=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)))
     const back=path[0][2]<0
     const segments=path.length*(back ? 2 : 4)
-    const angles=back || width<.025 ? 5 : width<=.095 ? 8 : 16
+    const angles=back || width<.025 ? 5 : width<=.095 ? 8 : 14
     const flow:number[]=[]
     const center=new T.Vector3(), tangent=new T.Vector3(), a=new T.Vector3(), b=new T.Vector3()
     const p=new T.Vector3(), normal=new T.Vector3()
@@ -94,15 +99,16 @@ export function hair(head:T.Group) {
       }
       const angle=2*PI*u+.5*PI
       const r=width * Math.max(.002,sin(PI*t)) ** (t<.5 ? root : .74)
-      const phi=twist*(t-.5)
+      const phi=twist*(t-.5)+.13*sin(t*5.2+offset)
       const x=r*cos(angle),y=r*flat*sin(angle)*(1+.19*cos(5*angle+offset+t*2.4)+.047*cos(angle*3+t*9.))
       p.copy(center).addScaledVector(a,x*cos(phi)-y*sin(phi)).addScaledVector(b,x*sin(phi)+y*cos(phi))
       if(!back) {
         // Bend the centreline and break up the silhouette without moving the roots.
         const lobe=Math.sin(PI*t)*Math.min(width,.19)
-        p.y+=lobe*(.31*sin(offset+6.2*t)+.24*cos(t*10+offset*.5))
+        p.y+=lobe*(.37*sin(offset+6.2*t)+.27*cos(t*10+offset*.5))
         p.x+=lobe*.19*cos(8*t+offset)
-        p.z+=lobe*.23*sin(t*8+offset)
+        p.z+=lobe*.26*sin(t*8+offset)
+        p.y-=.047*T.MathUtils.smoothstep(p.y,1.04,1.82)
       }
       flow.push(tangent.x,tangent.y,tangent.z,offset)
       return [p.x,p.y,p.z,undefined,u*2+offset,t]
@@ -192,13 +198,19 @@ export function hair(head:T.Group) {
   lock([[-.41,1.125,.898],[-.845,.982,.792],[-1.071,.683,.54],[-.972,.445,.507],[-.91,.373,.535]],.056,.43,.92)
   lock([[.272,1.01,.719],[.114,.776,.972],[-.103,.671,1.002],[-.232,.445,.984],[-.1,.308,.989],[-.03,.354,.972]],.041,.49,.93)
   lock([[.355,1.084,.665],[.487,1.037,.83],[.764,.88,.747],[.977,.872,.563],[1.106,.976,.534]],.049,.51,-.62)
-  for(let i=0;i<9;i++) {
-    const t=i/9
+  // Stagger the part and break the crown into broader, overlapping waves.
+  lock([[.49,.71,.56],[.41,.855,.758],[.531,.95,.842],[.818,.88,.731],[.928,.64,.527],[.862,.521,.444]],.113,.56,-.89)
+  lock([[.239,1.25,.55],[-.017,1.53,.79],[-.4,1.594,.81],[-.751,1.396,.76],[-.921,1.183,.729],[-1.102,1.176,.542]],.093,.5,.83)
+  lock([[.286,1.069,.75],[.063,1.222,.956],[-.31,1.304,1.033],[-.63,1.177,.952],[-.772,.931,.893],[-.988,.891,.698]],.056,.47,-.65)
+  lock([[.168,.913,.841],[-.103,.904,1.012],[-.396,.76,1.026],[-.508,.563,.936],[-.43,.441,.912]],.044,.5,.52)
+  lock([[.386,.995,.646],[.661,1.293,.726],[.966,1.228,.517],[1.048,.957,.47],[1.151,.862,.292]],.072,.59,.76)
+  for(let i=0;i<4;i++) {
+    const t=i/4
     lock([[.27,1.16,.515],[-.117,1.47+.26*t,.65],[-.56,1.486+.32*t,.666-.25*t],
       [-.984,1.338+.28*t,.446],[-1.207+.07*sin(i),1.373+.24*t,.356]],
-      .004+.002*cos(i),.69)
+      .009+.002*cos(i),.69)
     lock([[.124,1.19,.582],[.537,1.347+.12*t,.503],[.827,1.197+.21*t,.593],
-      [1.012,1.097+.165*t,.533],[1.155+.043*sin(i),1.118+.23*t,.371]],.004,.73)
+      [1.012,1.097+.165*t,.533],[1.155+.043*sin(i),1.118+.23*t,.371 ]],.009,.73)
   }
   part(head,mergeGeometries(locks),material)
   locks.forEach(g=>g.dispose())

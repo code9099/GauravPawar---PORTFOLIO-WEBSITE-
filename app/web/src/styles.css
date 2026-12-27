@@ -21,6 +21,8 @@
   overscroll-behavior: none;
 }
 * { margin:0; padding:0; box-sizing:border-box }
+.offline { padding:12vh 8vw; font-size:20px }
+.offline a { text-decoration:underline }
 button, a { color:inherit; background:none; border:0; font:inherit; cursor:pointer; text-decoration:none; touch-action:manipulation }
 button { text-align:left }
 button:focus-visible, a:focus-visible { outline:2px solid currentColor; outline-offset:5px }
@@ -33,10 +35,8 @@ img,canvas { display:block }
   position:fixed;
   inset:0;
 }
-.scene-bg { background:var(--night) url(/portrait.jpg) no-repeat 70.5% center/auto 100% }
-@media (min-aspect-ratio: 2/1) {
-  .scene-bg { background-size:100% 100% }
-}
+/* Loading and no-WebGL poster. Always one uniform scale: the face is never stretched. */
+.scene-bg { background:var(--paper) url(/portrait.jpg) no-repeat 71% center/cover }
 .scene-bg canvas { opacity:0 }
 .scene-bg canvas[data-ready] { opacity:1; transition:opacity .4s }
 .scrim { background:linear-gradient(90deg,transparent 31%,#ece8db20 48%,#ece8dbcd 64%,#eae6d8 98%) }
@@ -119,7 +119,9 @@ nav a:active,.socials a:active,.motion:active { opacity:.7 }
 .motion i:nth-child(3) { height:19px; animation-delay:-.75s }
 @keyframes meter { to { transform:scaleY(.42) } }
 .about { position:relative; margin-left:7.35vw; pointer-events:none }
-.intro { animation:enter .94s var(--ease) both }
+.intro { animation:settle .94s var(--ease) both }
+/* The name is readable from the first paint. Only its position eases in. */
+@keyframes settle { from { transform:translateY(18px) } }
 @keyframes enter { from { opacity:0; transform:translateY(18px) } }
 h1 { font:730 min(12.2vw,19svh)/.83 var(--display); letter-spacing:-.081em; margin-left:-.063em }
 h1 em { display:block; font-style:normal; padding-bottom:.045em }
@@ -317,8 +319,8 @@ footer {
   min-height:100dvh; overflow:hidden; display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
   padding-inline:9vw; --accent:#7d3827; --rule:#252b3044;
 }
-:is([data-mode="still"],[data-mode="poster"]) footer,.scene-bg:has([data-no-call]) ~ footer {
-  background:#eae6d8 url(/contact.jpg) 70.2% center / auto 100% no-repeat;
+[data-mode="poster"] footer,.scene-bg:has([data-no-call]) ~ footer {
+  background:#eae6d8 url(/contact.jpg) 71% center / cover no-repeat;
 }
 .invitation { display:flex; flex-direction:column; align-items:flex-start; gap:clamp(22px,4.5svh,56px) }
 footer h2 { font-size:min(10vw,15svh); line-height:.92 }
@@ -399,7 +401,7 @@ html:has(.still) { scroll-behavior:auto }
   .about { margin-left:6vw }
 }
 @media (max-aspect-ratio:1/1) {
-  .scene-bg { background-image:url(/portrait-mobile.jpg); background-position:center; background-size:auto 100% }
+  .scene-bg { background-image:url(/portrait-mobile.jpg); background-position:center }
   .hero {
     --gutter:clamp(19px,5.7vw,48px);
     --inset:clamp(8px,1.9svh,26px);
@@ -498,8 +500,8 @@ html:has(.still) { scroll-behavior:auto }
   .project { padding-block:4svh }
   .art { height:35svh }
 }
-@media (prefers-reduced-motion:reduce) {
-  :root { scroll-behavior:auto }
+:root[data-motion=reduced] {
+  scroll-behavior:auto;
   *,*::before,*::after { transition:none!important; animation:none!important }
 }
 /* Bound plates in the project notebook */
@@ -575,4 +577,6 @@ html:has(.still) { scroll-behavior:auto }
 }
 nav a, .socials a { min-width:44px }
 :focus-visible { scroll-margin-block:64px }
+/* The hero already fits the screen. Focus there must not nudge the portrait. */
+.hero :focus-visible { scroll-margin-block:0 }
 .still .sticker { pointer-events:none }

@@ -15,10 +15,13 @@ Use the URL printed by Vite. On Windows, use npm.cmd if PowerShell consumes extr
 
 ## Experience
 
-- Scroll down and back, or use Journey, Experiments and Contact. Activate the eye sticker to trigger the wink. The masthead uses Gaurav’s custom GP signature and the portrait sits on a powder blue backdrop. Cursor motion drives parallax, a small camera orbit and bounded eye movement beneath the animated eyelids. Touch skips cursor tracking.
+- Scroll down and back, or use Journey, Experiments and Contact. Activate the eye sticker to trigger the wink. The masthead uses Gaurav’s custom GP signature and the portrait sits on a cobalt disc over cream paper. Cursor motion drives parallax, a small camera orbit and bounded eye movement beneath the animated eyelids. Touch skips cursor tracking.
 - Each résumé item in src/data/focusPoints.ts defines its anchor and camera framing. A paused Three mixer drives the same 24 fps timeline for procedural and imported rigs. The desktop and phone presets use different pixel budgets. The procedural character breathes between camera moves. When the camera settles the visible portrait requests 25 frames per second on desktop or 20 in compact mode. Blinks and input wake full-rate rendering. Hidden tabs, open dialogs and the fully covered gallery suspend the idle loop.
 - Jump among projects using the numbered controls. With a control focused, Left, Right, Home and End move along the strip. Open a case study from the index or the horizontal strip. A fine ring around Close tracks reading progress. Next project cycles through the gallery. Tab and Shift+Tab stay inside the open dialog. Escape, the close button or a backdrop click returns to the trigger.
-- Motion off or a system reduced-motion preference selects a static portrait and vertically stacked work. A missing WebGL2 context, missing float color attachments, failed scene import or context loss leaves a poster and usable HTML.
+- Reduced motion keeps the same live scene and holds one pose, so the composition never changes. It follows the system setting until the visitor chooses in Experience Settings. A missing WebGL2 context, missing float color attachments, a failed scene import or context loss leaves a poster and usable HTML.
+- Experience Settings holds motion, graphics quality, sound and the music player. `src/store.ts` keeps one record in localStorage (`curious-prefs`) and every page reads it.
+- `/review/` is a plain page for recruiters with no 3D. It prints. `/on-repeat/` is the record collection. `/memories/` redirects to `/achievements/`.
+- The opening blink runs once per browser session, when the live portrait takes over from the still. Any input ends it.
 
 ## Replacing the character
 
@@ -38,7 +41,7 @@ In development use /?pose=3.24&call=0.34#contact to review the screen check and 
 
 ## Art direction
 
-The Curious Mind uses powder blue, paper white, graphite, butter yellow and tomato red. The handwritten title and eye sticker are SVGs in src/ui/Orbit.tsx. Compare development-only study=paper, butter or powder at a fixed pose. Project roles and questions come from Markdown. The diagrams use src/data/architecture.ts and the role-specific project descriptions supplied by Gaurav. In src/scene/Env.tsx a broad photographic key, sky fill and soft bounce light the portrait against a seamless blue sweep. Camera progress shifts the backdrop to warm paper and graphite. Contact uses a warm ivory ground with a butter reflection as the character answers. src/signature.ts supplies the original GP strokes for the masthead, the stitched jacket mark and the phone case. The favicon uses the same path. In src/scene/signal.ts a dashed length of thread travels from the glasses down to the embroidery during the Education to Internship transition and rewinds with the camera. The animated controller combines Idle, Curious, Focused, Surprised, Working, AnsweringPhone and ContactIdle. Full-quality rendering uses a stationary grain layer. On the adaptive path, FastLens combines uncorrelated grain with the optical effects. The UI colours and type scale are in src/styles.css.
+The Curious Mind uses cream paper, cobalt, vermilion and ink, with yellow kept for the jacket and small accents. The handwritten title and eye sticker are SVGs in src/ui/Orbit.tsx. Compare development-only study=paper, butter or powder at a fixed pose. Project roles and questions come from Markdown. The diagrams use src/data/architecture.ts and the role-specific project descriptions supplied by Gaurav. In src/scene/Env.tsx a broad photographic key, sky fill and soft bounce light the portrait against a seamless blue sweep. Camera progress shifts the backdrop to warm paper and graphite. Contact uses a warm ivory ground with a butter reflection as the character answers. src/signature.ts supplies the original GP strokes for the masthead, the stitched jacket mark and the phone case. The favicon uses the same path. In src/scene/signal.ts a dashed length of thread travels from the glasses down to the embroidery during the Education to Internship transition and rewinds with the camera. The animated controller combines Idle, Curious, Focused, Surprised, Working, AnsweringPhone and ContactIdle. Full-quality rendering uses a stationary grain layer. On the adaptive path, FastLens combines uncorrelated grain with the optical effects. The UI colours and type scale are in src/styles.css.
 
 Development accepts a fixed portrait clock in seconds for pose review. Compare /?pose=2.518, /?pose=2.588, /?pose=2.67 and /?pose=3.24 at the first résumé stop to inspect lid closure and reopening. Production ignores this parameter. To regenerate posters, load /?pose=3.24 from the Vite development server in Chrome, leave the cursor neutral and wait for canvas[data-ready] at frame zero. Hide main, footer and .grain, capture 2160×1080 as public/portrait.jpg and 1100×1100 as public/portrait-mobile.jpg. CSS crops these from the sides to match the camera. For public/cover.jpg use 1200×630, keep the hero, and hide header, .baseline, .scroll-cue and .explore. Retain the image filenames for the preloads.
 
@@ -57,3 +60,24 @@ python tests/curiosity.py http://127.0.0.1:4173/
 The subpath command starts a temporary server for dist/ only. The smoke tests save local JPGs and timing samples. The motion sample measures browser frame delivery during synthetic scroll and reports its renderer. Emulation cannot certify performance on a physical phone.
 
 After content and deployment approval, host the contents of dist/ together, including licenses/. Relative paths support subdirectories. Use an HTTP server. Set the absolute social image URL, canonical URL and sitemap when a public domain is chosen. See ASSETS.md and ../../specs/PROGRESS.md for provenance and open items.
+
+## Music
+
+`src/knowledge/music.json` is the only source for artists, tracks and playlists. The homepage crate, On Repeat, the café record player and the café conversation all read it. Fill `note`, `favourite` and `playlists` only with the owner’s own words and choices. No audio file is stored. Spotify’s official player loads after the visitor asks for it. See `DIRECTORS_CUT_REVIEW/PHASE_7/MUSIC_CATALOGUE.md` and `AUDIO_ARCHITECTURE.md`.
+
+## Phase 7 checks
+
+From the repository root, serve the build and run every suite. Set `WORKERS=1` on a machine that is short of memory.
+
+```sh
+python DIRECTORS_CUT_REVIEW/PHASE_7/tests/serve.py app/web/dist 4181
+python DIRECTORS_CUT_REVIEW/PHASE_7/tests/regress.py http://127.0.0.1:4181/ DIRECTORS_CUT_REVIEW/PHASE_7/regression/logs
+```
+
+## Production checks
+
+Run npm ci from the lockfile on a clean machine, then npm run lint and npm run build. Run npm run preview -- --port 5195 --strictPort and in another terminal run python tests/release.py http://127.0.0.1:5195/ with Python Playwright and Chrome installed. The check simulates blocked browser storage, loads all seven destinations, checks for premature Spotify requests, exercises both guided interiors, follows the old gallery link and opens the three case studies.
+
+Publish only dist after reviewing photo permissions and approved profile content. The public gallery includes full-resolution files that visitors can save. Keep the project root, local review archives and private imports outside the web root. Use HTTPS. Hosts supporting _headers can use the generated file. On other hosts configure its values as HTTP headers for every response, including nested pages and errors. The HTML policy alone cannot block framing. Verify the actual host with the same browser checks before announcing a release.
+
+The café uses local curated answers. The experimental model provider is disconnected from the application. Review the external model origin, integrity, download consent and browser policy before enabling it.

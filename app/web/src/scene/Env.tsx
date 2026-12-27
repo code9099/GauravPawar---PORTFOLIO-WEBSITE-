@@ -79,13 +79,13 @@ export default function Env({compact,stacked,sky,printPose}:EnvProps) {
         vertexShader={`varying vec2 v;
           void main(){v=uv; gl_Position=vec4(position.xy,1.,1.);}`}/>
     </mesh>
-    <hemisphereLight args={['#edf6ff','#ded0be',1.45]} />
+    <hemisphereLight args={['#edf6ff','#ded0be',1.53]} />
     {/* The key is split into a shadowed centre and a wrap from the window edge. */}
-    <directionalLight color="#fff4ea" position={[-3.8,5.6,5.7]} intensity={1.89} castShadow
+    <directionalLight color="#fff4ea" position={[-3.9,5.25,6.1]} intensity={2.02} castShadow
       shadow-mapSize={[resolution,resolution]} shadow-normalBias={.012} shadow-bias={-.00021}
       shadow-intensity={.39} shadow-radius={5.8}
       shadow-camera-left={-2.7} shadow-camera-right={2.7} shadow-camera-top={2.7} shadow-camera-bottom={-3.6} />
-    <directionalLight color="#eef6ff" position={[-4,2,.1]} intensity={.7}/>
-    <directionalLight ref={bounce} color="#e8edef" position={[4,2.1,-1.7]} intensity={2.11}/>
+    <directionalLight color="#eef6ff" position={[-4,2,.1]} intensity={.56}/>
+    <directionalLight ref={bounce} color="#ffe6cf" position={[4,2.1,-1.7]} intensity={2.11}/>
   </>
 }

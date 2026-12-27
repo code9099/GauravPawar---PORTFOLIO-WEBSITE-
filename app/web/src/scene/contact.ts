@@ -18,18 +18,18 @@ export function contactRig(root:T.Group,pivot:T.Group) {
   const dock:V3=[.49,-2.054,1.61], rest:V3=[-17,12.6,0]
   const ear:V3=[1.09,-.594,.448],listen:V3=[0,70,-20]
   const path:V3[]=[
-    dock,dock,dock,dock,dock,dock,[.5,-1.888,1.692],[.645,-1.506,1.802],
-    [1.037,-1.21,1.55],[1.30,-.803,.965],[1.18,-.573,.57],
+    dock,dock,dock,dock,dock,dock,[.5,-1.888,1.692],[.701,-1.49,1.791],
+    [1.077,-1.168,1.539],[1.307,-.78,.982],[1.18,-.573,.57],
     [1.083,-.562,.441],ear,[1.095,-.597,.45],[1.1,-.617,.47],ear,ear,
   ]
   const turn:V3[]=[
-    rest,rest,rest,rest,rest,rest,[-21,16,2],[-22,22,3],[-12,38,-5],
+    rest,rest,rest,rest,rest,rest,[-21,16,2],[-19,24,1],[-12,39,-6],
     [-6,55,-14],[-1,66,-20],[1,71,-22],listen,listen,[1,69,-19],listen,listen
   ]
   const head:V3[]=[
     [0,0,0],[0,0,0],[2,1,0],[11,6,1],[14,8,2],[13,9,2],[12,9,3],[8,7,2],
     [4,3,1],[-1,-2,-1],[-2,-4,-4],[0,-4,-7],[1,-4,-6],[-1,-4,-5],
-    [3,-4,-6],[.1,-4,-6],[-.5,-4,-6]
+    [2.1,-4,-6],[.1,-4,-6],[-.5,-4,-6]
   ]
   const orientation=([x,y,z]:V3)=>new T.Quaternion().setFromEuler(
     new T.Euler(degToRad(x),degToRad(y),degToRad(z),'YXZ'))

@@ -1,4 +1,5 @@
 import Directory from './verse/Directory'
+import {site} from './verse/routes'
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import { profile } from './data/profile'
@@ -8,6 +9,9 @@ import Resume from './ui/Resume'
 import Works from './ui/Works'
 import Grain from './ui/Grain'
 import { Mark, Pencil, Title, Sticker } from './ui/Orbit'
+import Settings from './ui/Settings'
+import Interlude, { Keepsakes } from './ui/Interlude'
+import MusicLayer from './music/Layer'
 
 const Scene = lazy(() => import('./scene/Scene'))
 
@@ -16,15 +20,6 @@ class SceneBoundary extends Component<{children: ReactNode; fail: () => void}> {
   static getDerivedStateFromError() { return { failed: true } }
   componentDidCatch() { this.props.fail() }
   render() { return this.state.failed ? null : this.props.children }
-}
-
-function supportsGL() {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2')
-    const supported = !!gl?.getExtension('EXT_color_buffer_float')
-    gl?.getExtension('WEBGL_lose_context')?.loseContext()
-    return supported
-  } catch { return false }
 }
 
 function Chapters(){
@@ -44,7 +39,7 @@ function Chapters(){
   return <div className="chapters" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)) toggle(false)}}
     onKeyDown={e=>{if(e.key==='Escape'){toggle(false);trigger.current?.focus()}}}>
     <button ref={trigger} onClick={()=>toggle(!open)} aria-expanded={open}><Mark/><span>{open?'Close':'Index'}</span><i aria-hidden>{open?'×':'≡'}</i></button>
-    {open&&<nav aria-label="Chapter index">{[['home','Home'],['resume','Journey'],['works','Work'],['contact','Contact']].map(([id,title])=>
+    {open&&<nav aria-label="Chapter index">{[['home','Home'],['resume','Journey'],['works','Work'],['life','Life & music'],['contact','Contact']].map(([id,title])=>
       <a key={id} href={'#'+id} onClick={()=>toggle(false)}>{title}</a>)}</nav>}
   </div>
 }
@@ -58,7 +53,6 @@ function Socials() {
 
 function Hero({ progress, live }: {progress: MotionValue<number>; live:boolean}) {
   const still = useStore(s => s.still)
-  const setStill = useStore(s => s.setStill)
   const opacity = useTransform(progress, [0,.34], [1,0])
   const blur = useTransform(progress, [0,.34], ['blur(0px)','blur(14px)'])
   const titleY = useTransform(progress, [0,.45], [0,-52])
@@ -66,7 +60,7 @@ function Hero({ progress, live }: {progress: MotionValue<number>; live:boolean})
   const [first,...last] = profile.name.split(' ')
   return <section className="hero" id="home" aria-labelledby="name">
 
-    <motion.div className="chrome" style={still ? {} : {opacity}}>
+    <motion.div className="chrome" style={{opacity:still ? 1 : opacity}}>
       <header>
         <a className="brand" href="#home" aria-label="Gaurav Pawar, home"><Mark/></a>
         <nav aria-label="Sections">
@@ -78,9 +72,7 @@ function Hero({ progress, live }: {progress: MotionValue<number>; live:boolean})
       </header>
       <div className="baseline">
         <Socials/>
-        <button className="motion" type="button" aria-pressed={!still} aria-label="Enable motion" onClick={() => setStill(!still)}>
-          <span aria-hidden><i/><i/><i/><i/><i/></span>Motion {still ? 'off' : 'on'}
-        </button>
+        <div><Press live={live}/><Settings/></div>
       </div>
     </motion.div>
     <div className="ink" aria-hidden>
@@ -91,21 +83,19 @@ function Hero({ progress, live }: {progress: MotionValue<number>; live:boolean})
         <g fill="none" stroke="#fff6e3" strokeWidth="4" strokeLinecap="round"><path d="M388 137L401 122M396 148L421 140M400 161L416 162"/></g>
       </svg>
     </div>
-    <motion.div className="about" style={still ? {} : {filter:blur,opacity}}>
+    <motion.div className="about" style={still ? {filter:'none',opacity:1} : {filter:blur,opacity}}>
       <div className="intro">
         <Title/>
-        <div className="nameplate"><motion.h1 id="name" style={still ? {} : {y:titleY}}>{first} <em>{last.join(' ')}<svg aria-hidden viewBox="0 0 332 31" fill="currentColor"><path d="M4 23Q95 -4 320 5Q337 6 327 10Q168 5 17 28Q1 31 4 23"/></svg></em></motion.h1><Sticker staticMode={!live}/></div>
-        <motion.p style={still ? {} : {y:bodyY}}>{profile.headline}</motion.p>
+        <div className="nameplate"><motion.h1 id="name" style={{y:still ? 0 : titleY}}>{first} <em>{last.join(' ')}<svg aria-hidden viewBox="0 0 332 31" fill="currentColor"><path d="M4 23Q95 -4 320 5Q337 6 327 10Q168 5 17 28Q1 31 4 23"/></svg></em></motion.h1><Sticker staticMode={!live}/></div>
+        <motion.p style={{y:still ? 0 : bodyY}}>{profile.headline}</motion.p>
         <div className="actions"><a href="#works" className="explore">Explore work
           <svg aria-hidden viewBox="0 0 24 24"><path d="M5 5 19 19M19 5V19H5" stroke="currentColor" strokeWidth="1.6" fill="none"/></svg>
         </a>
-        <Press live={live}/>
+        <a className="review-link" href={site('review/')}>Quick review</a>
         </div>
       </div>
     </motion.div>
-    <motion.a href="#resume" className="scroll-cue" style={still ? {} : {opacity}}>
-      <span><i/></span> Scroll to explore
-    </motion.a>
+    <motion.div className="keepsakes" style={{opacity:still ? 1 : opacity}}><Keepsakes/></motion.div>
   </section>
 }
 
@@ -147,8 +137,8 @@ function Contact() {
   const turn=useTransform(scrollYProgress,[.16,1],[-18,0])
   const opacity=useTransform(scrollYProgress,[0,.52],[.35,1])
   return <footer ref={footer} id="contact">
-    <motion.div className="invitation" style={still?{}:{y:rise,opacity}}>
-      <motion.div className="beacon" aria-hidden style={still?{}:{rotate:turn}}><Pencil/></motion.div>
+    <motion.div className="invitation" style={still?{y:0,opacity:1}:{y:rise,opacity}}>
+      <motion.div className="beacon" aria-hidden style={{rotate:still?0:turn}}><Pencil/></motion.div>
       <h2>Oh hey, <em>it’s you.</em></h2>
       <p>Good ideas usually start with a conversation.</p>
       <Address/>
@@ -159,13 +149,13 @@ function Contact() {
 }
 
 export default function App() {
-  const [webgl, setWebgl] = useState(supportsGL)
+  const [webgl, setWebgl] = useState(true)
   const fail = useCallback(() => setWebgl(false), [])
   const still = useStore(s => s.still)
   // On a cold hash load the horizontal track has not measured its width yet.
   useEffect(()=>{
     const id=location.hash.slice(1)
-    if(!['contact','works','resume','focus-1','focus-2','focus-3'].includes(id)) return
+    if(!['contact','works','resume','life','focus-1','focus-2','focus-3'].includes(id)) return
     const target=document.getElementById(id)
     if(!target) return
     const observer=new ResizeObserver(()=>target.scrollIntoView({behavior:'instant'}))
@@ -191,9 +181,9 @@ export default function App() {
     return el ? Math.max(0, Math.min(1, 1 - (el.offsetTop - y) / window.innerHeight)) : 0
   })
   const paper=useTransform(()=>scrim.get()*(1-fog.get()))
-  return <div className={still ? 'still' : undefined} data-mode={still ? 'still' : webgl ? 'live' : 'poster'}>
+  return <div className={still ? 'still' : undefined} data-mode={!webgl ? 'poster' : still ? 'still' : 'live'}>
     <div className="scene-bg" aria-hidden>
-      {!still && webgl && <SceneBoundary fail={fail}><Suspense fallback={null}><Scene fail={fail}/></Suspense></SceneBoundary>}
+      {webgl && <SceneBoundary fail={fail}><Suspense fallback={null}><Scene fail={fail} still={still}/></Suspense></SceneBoundary>}
     </div>
     <motion.div className="scrim" style={{opacity:paper}} aria-hidden/>
     <motion.div className="fog" style={{opacity:fog}} aria-hidden/>
@@ -203,7 +193,9 @@ export default function App() {
       <Hero progress={progress} live={webgl && !still}/>
       <Resume/>
       <Works/>
+      <Interlude/>
     </main>
     <Contact/>
+    <MusicLayer/>
   </div>
 }

@@ -1,0 +1,6 @@
+Sound of light rainfall by Mijesty (2023)
+https://commons.wikimedia.org/wiki/File:Sound_of_light_rainfall.ogg
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Forest ambience by nille, public domain
+https://commons.wikimedia.org/wiki/File:20090610_0_ambience.ogg
+Both files are unchanged. Playback uses a low pass filter and a loop crossfade. The processed rainfall remains under CC BY-SA 4.0.

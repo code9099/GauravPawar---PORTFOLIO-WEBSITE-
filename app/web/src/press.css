@@ -58,7 +58,8 @@ h1 em svg{position:absolute;width:96%;left:.035em;bottom:-.066em;color:var(--red
  .about,.baseline,.hero .motion,.hero .socials a{color:var(--blue)}
  .about{margin:0}
  .actions{justify-content:center;margin-top:2.6svh;gap:6.5vw}
- .hand{color:var(--clay);width:min(36vw,19svh);margin:0 auto 1.8svh;translate:-2.5vw 0;filter:none}
+ /* A slip of the same paper keeps the title readable where it crosses the jacket. */
+ .hand{color:#cb3116;width:min(42vw,22svh);margin:0 auto 1.2svh;translate:-6vw 0;filter:none;padding:5px 13px 7px;background:var(--paper);box-shadow:0 1px 1px #17224130,0 4px 10px #17224124}
  h1{font-size:min(14.25vw,8.9svh);line-height:1}
  h1 em{margin-left:.012em}
  .about p{margin-top:2svh;font-size:clamp(14px,4.1vw,23px)}
@@ -96,7 +97,7 @@ h1 em svg{position:absolute;width:96%;left:.035em;bottom:-.066em;color:var(--red
 .proof[open]{animation:pull .56s var(--ease)}
 @keyframes pull{from{opacity:.3;transform:translateY(12%) rotate(8deg)}}
 :root:has(.proof[open]){overflow:hidden}
-[data-mode=live]:has(.print:disabled, canvas[data-printing]) .hero :is(.intro,.ink,.chrome,.scroll-cue){opacity:0!important;transition:opacity .2s}
+[data-mode=live]:has(.print:disabled, canvas[data-printing]) .hero :is(.intro,.ink,.chrome,.keepsakes){opacity:0!important;transition:opacity .2s}
 
 
 @media(max-aspect-ratio:1){
@@ -110,3 +111,15 @@ h1 em svg{position:absolute;width:96%;left:.035em;bottom:-.066em;color:var(--red
   .hand{margin-bottom:1svh}
 }
 @media(max-aspect-ratio:.41){.ink svg>g{display:none}}
+
+/* The site's one opening gesture: an eye. Home opens on the portrait, rooms on their set. */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
+:root[data-motion=reduced]::view-transition-group(root),:root[data-motion=reduced]::view-transition-old(root),:root[data-motion=reduced]::view-transition-new(root){animation:none}
+@keyframes open-eye{from{clip-path:ellipse(76% 0% at 50% 50%)}to{clip-path:ellipse(76% 76% at 50% 50%)}}
+/* Opening, see scene/wake.ts. The lids share the backdrop's paper, so only the portrait appears to blink. */
+:root[data-opening] .scene-bg::before,:root[data-opening] .scene-bg::after{content:'';position:absolute;z-index:1;left:11%;right:-31%;height:56%;background:var(--paper);animation:blink .95s both}
+:root[data-opening] .scene-bg::before{top:-6%;border-radius:0 0 50% 50%/0 0 24% 24%;--away:-104%}
+:root[data-opening] .scene-bg::after{bottom:-1%;height:57%;border-radius:50% 50% 0 0/24% 24% 0 0;--away:104%}
+@media(max-aspect-ratio:1){:root[data-opening] .scene-bg::before,:root[data-opening] .scene-bg::after{left:-10%;right:-10%}:root[data-opening] .scene-bg::before{height:43%}:root[data-opening] .scene-bg::after{height:68%}}
+:root[data-opening] .scene-bg canvas[data-ready]{transition:opacity .01s .32s}
+@keyframes blink{0%{transform:translateY(var(--away));animation-timing-function:cubic-bezier(.5,0,.8,.6)}34%,42%{transform:none;animation-timing-function:var(--ease)}100%{transform:translateY(var(--away))}}

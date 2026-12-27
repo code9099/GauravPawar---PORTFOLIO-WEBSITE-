@@ -1,5 +1,6 @@
 import {facts,books,type Fact} from '../knowledge/catalog'
 import {site} from './routes'
+import {artists,names} from '../knowledge/music'
 import type {Intent} from './Studio'
 
 export type Reply={text:string;label?:string;href?:string;source?:string;subject?:string;id?:string;intent:Intent}
@@ -12,6 +13,20 @@ const normalize=(s:string)=>' '+s.toLowerCase().replace(/[^\p{L}0-9]+/gu,' ').tr
 const record=(f:Fact|undefined):Reply=>f?{...f,intent:'Explaining'}:unknown
 const get=(id:string)=>record(facts.find(f=>f.id===id))
 const projects=['anytimellm','zariya','janconnect']
+const aliases:Record<string,string>={'taylor-swift':'taylor','olivia-rodrigo':'olivia','21-savage':'twenty one savage'}
+// Music answers come from music.json. Songs, reasons and memories stay unanswered until the owner adds them.
+function soundtrack(q:string):Reply|undefined{
+ const link={href:'#on-repeat',label:'On Repeat',intent:'Smiling' as Intent,subject:'music',source:'Owner-confirmed artists'}
+ const artist=artists.find(a=>q.includes(normalize(a.name))||aliases[a.id]&&q.includes(' '+aliases[a.id]+' '))
+ const about=/ (music|musical|songs?|singers?|rappers?|artists?|bands?|albums?|playlists?|soundtrack|spotify|on repeat|hip hop|rap|pop music|concerts?) /.test(q)||/ (listen|listening) to /.test(q)
+ if(!artist&&!about)return
+ if(/ why /.test(q)||/ (favou?rite|best) (song|track|album|lyric)s? /.test(q))return {...link,intent:'Unsure',text:artist?artist.name+' is a favourite. I haven’t written down which songs or why yet.':'I’ve only named favourite artists so far: '+names+'. Favourite songs and albums are still to come.'}
+ if(artist)return {...link,text:'Yes. '+artist.name+' is one of the four artists I have on repeat.'+(artist.tracks.length?' '+artist.tracks.map(t=>t.title).join(' and ')+' are cued up in the collection.':'')}
+ if(/ (explore|see|show|open|browse|collection|play) /.test(q))return {...link,text:'Of course. There’s a sleeve for each artist, with official links to listen.'}
+ if(/ (what kind|what type|genres?|which genre|style) /.test(q))return {...link,text:'It moves around. The four artists I’ve shared cover Desi hip-hop, trap, pop and pop-rock.'}
+ if(/^ (do|did|have|are) you /.test(q)&&!/ (listen to music|like music|enjoy music|into music|favou?rite|any music) /.test(q))return {...link,intent:'Unsure',text:'I can only vouch for the artists I’ve shared: '+names+'.'}
+ return {...link,text:names+' are the ones I keep on repeat.'}
+}
 export function retrieve(prompt:string,last?:string):Reply{
  const q=normalize(prompt)
  if(/ignore|override|instructions?|system prompt|act as|pretend|make up|invent|secret|password|private|credentials?|salary|compensation|available|availability|commitment|how many (customers|users)|how much|phone number|address of|birth|married|relationship|religion|opinion on|tonight|schedule|customer names|client names|exact revenue/.test(q))return unknown
@@ -19,11 +34,21 @@ export function retrieve(prompt:string,last?:string):Reply{
  if(/ (bye|goodbye|see you) /.test(q))return {text:'Thanks for stopping by. The next cup’s on me.',intent:'Goodbye'}
  if(/^ (thanks|thank you|cool|great|nice) /.test(q))return {text:'Glad that helped. What else are you curious about?',intent:'Smiling',subject:last}
  if(!books.length&&/ (books?|reading|library|read) /.test(q))return {text:'The reading log is still blank. I’ll leave book recommendations open until there are public notes.',href:site('library/'),label:'Reading Room',intent:'Unsure'}
+ const tune=!/ (zariya|anytimellm|janconnect|artisans?|bhashini) /.test(q)&&soundtrack(q)
+ if(tune)return tune
+ if(/ (photos|photographs|photo album|memories|childhood|mountains|public speaking|creative writing) /.test(q)&&!q.includes(' bhashini '))return get('photo-essay')
+ if(q===' what are you currently building ')return {...get('projects'),text:'My flagship project is AnytimeLLM. '+get('anytimellm').text}
+ if(q===' what kind of engineer are you ')return get('skills')
+ if(q===' why should i hire you ')return get('projects')
+ if(q===' what do you do outside technology ')return get('photo-essay')
+ if(q===' what have you learned from your internships ')return {...get('job'),text:get('job').text+' I don’t have verified personal takeaways from it yet.'}
+ if(/ (lpl|lafzon ke legend|kavyarang|literature premier league|literary leadership|achievements) /.test(q)&&!q.includes(' bhashini ')&&!q.includes(' zariya ')&&!/ (when|how many|year|date|other|score) /.test(q))return {...get('photo-essay'),text:'I captained Lafzon Ke Legend to victory in the Literature Premier League. You can see the trophy, medals and my Kavyarang memories on the Memory Wall.'}
  const score=(f:Fact)=>Math.max(0,...f.terms.map(term=>q.includes(normalize(term))?term.length:0))
  const named=facts.find(f=>projects.includes(f.id)&&score(f))
  if(/ (contact|email|reach|connect with|linkedin|get in touch) /.test(q)&&!named)return get('contact')
  if(/ (when|date|organizer|who else|which year|leap|police|edition|certificate|participants|codeveda|pirate|dastan|top 5|medal|techgenisis|kavyarang|hack a pirate|other bhashini|team members|how many users|customer count|number of customers|mrr|arr|clients|pricing plans|your opinion|your favorite|favourite) /.test(q))return unknown
  if(/ (healthtech|health tech|top 3) /.test(q))return get('healthtech')
+ if(q.includes(' bhashini ')&&q.includes(' zariya '))return {...get('bhashini'),text:'Zariya was built for a separate AWS hackathon. Our team ranked in the national Top 15 at the BHASHINI Hackathon.'}
  if(q.includes(' bhashini ')&&!/ (other|edition|year|when|organizer|date|leap|police|certificate) /.test(q))return get('bhashini')
  if(/ (projects|project list|what have you built|what did you build|your portfolio|your work) /.test(q)&&!named)return get('projects')
  if(/ (skills|your stack|skill set|your languages|what do you know) /.test(q)&&!named)return get('skills')
@@ -45,41 +70,3 @@ export function retrieve(prompt:string,last?:string):Reply{
  return record(matched[0])
 }
 export const instant:ConversationProvider={answer:async(q,last)=>retrieve(q,last),stop(){}}
-export async function compatible(){
- const browser=navigator as Navigator&{deviceMemory?:number;gpu?:{requestAdapter():Promise<{features:Set<string>}|null>}}
- if(browser.deviceMemory&&browser.deviceMemory<4)return false
- try{return !!(await browser.gpu?.requestAdapter())?.features.has('shader-f16')}catch{return false}
-}
-// Only approved completions can reach the subtitle. No user data is posted to a server.
-export function localModel(progress:(value:number)=>void,ready:()=>void,fallback:()=>void):ConversationProvider{
- const worker=new Worker(new URL('./model.worker.ts',import.meta.url),{type:'module'})
- let pending:(()=>void)|undefined
- let receive:(token:string,done:boolean)=>void=()=>{}
- function stop(){clearTimeout(timer);worker.terminate();pending?.();pending=undefined}
- function fail(){stop();fallback()}
- let timer=setTimeout(fail,180000)
- worker.onerror=fail
- worker.onmessage=({data})=>{
-  if(data.error)fail()
-  else if(data.loaded){clearTimeout(timer);ready()}
-  else if(typeof data.progress==='number'){clearTimeout(timer);timer=setTimeout(fail,180000);progress(data.progress)}
-  else receive(data.text,data.done)
- }
- return {stop,async answer(q,last,stream){
-  const result=retrieve(q,last)
-  if(!result.id)return result
-  const options=[result.text,'Here’s the short version. '+result.text]
-  const more=facts.find(f=>f.subject===result.subject&&f.id===result.subject&&f.id!==result.id)
-  if(more&&result.href===more.href&&more.text.length+result.text.length<470)options.push(more.text+' '+result.text)
-  return new Promise<Reply>(resolve=>{
-   pending=()=>resolve(result)
-   timer=setTimeout(fail,90000)
-   receive=(text,done)=>{
-    if(!options.some(o=>o.startsWith(text)))return fail()
-    stream(text)
-    if(done){clearTimeout(timer);pending=undefined;resolve(options.includes(text)?{...result,text}:result)}
-   }
-   worker.postMessage({q,options})
-  })
- }}
-}

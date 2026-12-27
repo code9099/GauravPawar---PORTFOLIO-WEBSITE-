@@ -1,0 +1,86 @@
+{
+  "artists": [
+    {
+      "id": "seedhe-maut",
+      "name": "Seedhe Maut",
+      "genre": "Desi hip-hop",
+      "spotify": "https://open.spotify.com/artist/2oBG74gAocPMFv6Ij9ykdo",
+      "youtube": "https://www.youtube.com/@SeedheMaut",
+      "website": "https://www.seedhemaut.com/",
+      "artwork": null,
+      "note": "",
+      "favourite": true,
+      "verified": true,
+      "source": "Owner, Phase 7 brief, 24 December 2026",
+      "tracks": [
+        {
+          "title": "Brand New",
+          "with": "",
+          "album": "Lunch Break",
+          "year": 2023,
+          "spotify": "https://open.spotify.com/track/0nnVfXbYok1O5VG7UTPm1l",
+          "youtube": null,
+          "note": "",
+          "favourite": null,
+          "verified": true,
+          "source": "Named by owner. Release matched on Spotify, 24 December 2026"
+        },
+        {
+          "title": "Nanchaku",
+          "with": "MC STAN",
+          "album": "Nanchaku (single)",
+          "year": 2021,
+          "spotify": "https://open.spotify.com/track/6YwiqqQ5xoeUkPwrn9cfEw",
+          "youtube": null,
+          "note": "",
+          "favourite": null,
+          "verified": true,
+          "source": "Named by owner. Release matched on Spotify, 24 December 2026"
+        }
+      ]
+    },
+    {
+      "id": "21-savage",
+      "name": "21 Savage",
+      "genre": "Hip-hop and trap",
+      "spotify": "https://open.spotify.com/artist/1URnnhqYAYcrqrcwql10ft",
+      "youtube": "https://www.youtube.com/@21savage",
+      "website": null,
+      "artwork": null,
+      "note": "",
+      "favourite": true,
+      "verified": true,
+      "source": "Owner, Phase 7 brief, 24 December 2026",
+      "tracks": []
+    },
+    {
+      "id": "taylor-swift",
+      "name": "Taylor Swift",
+      "genre": "Pop",
+      "spotify": "https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02",
+      "youtube": "https://www.youtube.com/@TaylorSwift",
+      "website": "https://www.taylorswift.com/",
+      "artwork": null,
+      "note": "",
+      "favourite": true,
+      "verified": true,
+      "source": "Owner, Phase 7 brief, 24 December 2026",
+      "tracks": []
+    },
+    {
+      "id": "olivia-rodrigo",
+      "name": "Olivia Rodrigo",
+      "genre": "Pop-rock",
+      "spotify": "https://open.spotify.com/artist/1McMsnEElThX1knmY4oliG",
+      "youtube": "https://www.youtube.com/@OliviaRodrigo",
+      "website": "https://www.oliviarodrigo.com/",
+      "artwork": null,
+      "note": "",
+      "favourite": true,
+      "verified": true,
+      "source": "Owner, Phase 7 brief, 24 December 2026",
+      "tracks": []
+    }
+  ],
+  "playlists": []
+}

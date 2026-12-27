@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {part,oval,line,finish} from '../scene/sculpt'
 import type {V3} from '../data/focusPoints'
 import type {StageProps} from './Studio'
+import {site} from './routes'
 
 export function box(parent:T.Object3D,mat:T.Material,p:V3,size:V3,r=0){
  return part(parent,r?new RoundedBoxGeometry(...size,2,r):new T.BoxGeometry(...size),mat,p)
@@ -32,7 +33,7 @@ function grain(){
  const map=new T.CanvasTexture(c)
  map.colorSpace=T.SRGBColorSpace
  map.anisotropy=4
- return new T.MeshStandardMaterial({map,roughness:.49})
+ return new T.MeshStandardMaterial({map,roughness:.57})
 }
 // Bake fixed props into one draw per finish. Animated parts stay separate.
 function batch(root:T.Group){
@@ -58,7 +59,24 @@ function batch(root:T.Group){
 export function build(place:StageProps['place']){
  const root=new T.Group(), fixed=group(root,0,0,0)
  const reading=place==='library', cafe=place==='cafe', work=place==='work'
- const backdrop=finish(reading?'#cf9f65':cafe?'#2e6259':work?'#203479':'#a33b27')
+ const backdrop=finish(reading?'#b49878':cafe?'#254b43':work?'#263967':'#874333',.94)
+ // Painted plaster uses a subtle physical bump texture rather than flat color.
+ const plaster=document.createElement('canvas')
+ plaster.width=plaster.height=256
+ const ctx=plaster.getContext('2d')!
+ const pixels=ctx.createImageData(256,256)
+ let seed=41
+ for(let i=0;i<pixels.data.length;i+=4){
+  seed=(seed*16807)%2147483647
+  const tone=115+Math.floor(seed%32)
+  pixels.data.set([tone,tone,tone,255],i)
+ }
+ ctx.putImageData(pixels,0,0)
+ const bump=new T.CanvasTexture(plaster)
+ bump.wrapS=bump.wrapT=T.RepeatWrapping
+ bump.repeat.set(18,9)
+ backdrop.bumpMap=bump
+ backdrop.bumpScale=.026
  const ink=finish('#192927'),wood=grain(),oak=finish('#723d29'),butter=finish('#ffbd32')
  const cream=finish('#ffefd0'),red=finish('#ed4728'),blue=finish('#223c96')
  const brass=finish('#dda157',.29,.48),glow=new T.MeshBasicMaterial({color:'#fff4cc'})
@@ -94,7 +112,18 @@ export function build(place:StageProps['place']){
   const light=new T.PointLight('#ffb555',5,6)
   light.position.copy(lamp.position);light.position.y-=.48;root.add(light)
  }
+ function framedPhoto(id:string,x:number,y:number,width:number,height:number){
+  const picture=group(fixed,x,y,-4.65)
+  box(picture,oak,[0,0,0],[width+.32,height+.32,.16],.024)
+  box(picture,cream,[0,0,.10],[width+.17,height+.17,.07])
+  const map=new T.TextureLoader().load(site('personal/'+id+'-thumb.webp'))
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  const photo=new T.MeshBasicMaterial({map,color:'#f0e8d9',toneMapped:false})
+  part(picture,new T.PlaneGeometry(width,height),photo,[0,0,.15])
+ }
  if(reading){
+  framedPhoto('13',-3.7,2.02,1.8,1.35)
   const colors=[blue,red,oak,cream,ink,butter,cloth]
   for(let row=0;row<4;row++){
    const y=-3.9+row*2.1
@@ -112,10 +141,9 @@ export function build(place:StageProps['place']){
   disc(fixed,oak,[-2.65,-5,1.84],.24,3.8)
   disc(fixed,wood,[-2.65,-3.1,1.84],1.33,.18)
  }else{
-  const art=group(fixed,cafe?-4.63:-3.96,.67,-4.7)
-  box(art,oak,[0,0,0],[3.26,4.1,.18])
-  box(art,cream,[0,0,.11],[3.08,3.9,.06])
-  for(let i=0;i<6;i++)box(art,i<3?red:blue,[0,1.39-i*.55,.16],[2.22,.38,.035],.016).rotation.z=.2*(i-2)
+  if(cafe)framedPhoto('06',-4.63,.67,2.55,3.4)
+  else if(work)framedPhoto('01',-3.96,.67,3.15,2.33)
+  else framedPhoto('12',-3.96,.67,3.15,2.36)
   for(let i=0;i<40;i++)box(fixed,work?blue:oak,[-14+i*.71,-3.6,-4.71],[.64,4,.25])
   box(fixed,oak,[0,-1.56,-4.6],[34,.14,.49])
   box(fixed,work?ink:wood,[0,-3.22,4],[19,.32,5.7],.1)

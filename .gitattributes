@@ -1,0 +1,7 @@
+# Preserve the bytes Vite imports as raw text or copies directly to dist.
+app/web/src/content/works/*.md -text whitespace=cr-at-eol
+app/web/public/*.svg -text whitespace=cr-at-eol
+app/web/public/works/*.svg -text whitespace=cr-at-eol
+app/web/public/interiors/sound.txt -text whitespace=cr-at-eol
+app/web/public/licenses/* -text whitespace=cr-at-eol
+app/web/index.html text eol=lf

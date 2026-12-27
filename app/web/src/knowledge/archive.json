@@ -5,9 +5,7 @@
     "event": "BHASHINI Hackathon",
     "category": "Hackathons",
     "classification": "Team",
-    "project": "zariya",
-    "summary": "Our Zariya team ranked in the national Top 15 at the BHASHINI Hackathon.",
-    "contribution": "I integrated speech recognition and playback, built description generation and worked on pricing suggestions for a marketplace across nine Indian languages.",
+    "summary": "Our team ranked in the national Top 15 at the BHASHINI Hackathon.",
     "source": "Owner-confirmed team result",
     "approved": true,
     "verified": true
@@ -23,7 +21,8 @@
     "contribution": "I built the multi-tenant platform and took it to paying customers. That included product positioning, pricing negotiations and onboarding.",
     "source": "Owner-confirmed founder account",
     "approved": true,
-    "verified": true
+    "verified": true,
+    "media": "personal/01-full.webp"
   },
   {
     "id": "healthtech",

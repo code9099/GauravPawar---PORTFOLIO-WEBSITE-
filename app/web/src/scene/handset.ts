@@ -52,7 +52,7 @@ function phone(parent:T.Bone) {
 function grip(hand:T.Bone) {
   const skin=finish('#ffffff',.63)
   skin.vertexColors=true
-  const nail=finish('#eda989',.46)
+  const nail=finish('#cf8e72',.46)
   const pieces:T.BufferGeometry[]=[]
   const bones:T.Bone[]=[], skinIndex:number[]=[],skinWeight:number[]=[]
   const joint=(name:string,base:T.Bone,p:V3)=>{
@@ -113,7 +113,7 @@ function grip(hand:T.Bone) {
       [end+.016,y+lift,.118],[end,y+lift,.115]],
       [.1,.99,1.13,1,.96,.85,.59,.045].map(k=>k*size),
       [.12,1.02,1.13,1,.99,.91,.63,.04].map(k=>k*size),true)
-    const plate=oval(hand,nail,[end+.055,y+lift,.142+size*.88],[.054,size*.64,.013])
+    const plate=oval(hand,nail,[end+.055,y+lift,.142+size*.88],[.049,size*.57,.009])
     fingers[i].tip.attach(plate)
     plate.rotation.set(0,-.32,-lift*.62)
   }
@@ -139,13 +139,13 @@ function grip(hand:T.Bone) {
   const thumb=bones[bones.length-1]
   return (time:number)=>{
     fingers.forEach(({base,tip},i)=>{
-      const lead=[.278,.297,.314,.327][i]
-      const open=1-smoothstep(time,lead,lead+.063)
+      const lead=[.271,.286,.303,.321][i]
+      const open=1-smoothstep(time,lead,lead+.061)
       const pressure=smoothstep(time,.386,.457)*(1-smoothstep(time,.48,.62))
       const rest=smoothstep(time,.71,.749)*(1-smoothstep(time,.759,.8))
       base.rotation.y=open*(.54-i*.048)
       base.rotation.z=(i-1.5)*open*.092
-      tip.rotation.y=.29*open-.016*pressure-.013*rest
+      tip.rotation.y=.32*open-.022*pressure-.011*rest
       tip.rotation.z=.064*open*(i-1)
     })
     thumb.rotation.y=-.51*(1-smoothstep(time,.256,.36))
@@ -244,10 +244,12 @@ export function makeHandset(root:T.Group) {
     caseGroup.position.x=.019*buzz
     caseGroup.rotation.z=.023*buzz
     close(t)
-    reach.set(.987*(1-pick),-.68*(1-pick),.16*Math.sin(PI*pick))
+    const arc=Math.sin(PI*pick)
+    reach.set(.987*(1-pick)+.11*arc,-.68*(1-pick)+.056*arc,.213*arc)
     hand.position.copy(reach.applyQuaternion(device.quaternion)).add(device.position)
     hand.quaternion.copy(device.quaternion)
-    hand.rotateZ(.29*(1-pick))
+    hand.rotateZ(.29*(1-pick)+.097*arc)
+    hand.rotateX(-.145*arc)
     const parent=t>=.384?hand:dock
     if(caseGroup.parent!==parent) parent.add(caseGroup)
     caseGroup.localToWorld(screen.set(0,.185,-.056))
@@ -261,7 +263,7 @@ export function makeHandset(root:T.Group) {
     const upper=1.79, lower=2.11
     const d=clamp(axis.length(),lower-upper+.001,upper+lower-.001)
     axis.normalize()
-    pole.set(.84+.13*lift,-1,.46)
+    pole.set(.82+.14*lift+.08*arc,-1,.44+.087*lead)
     pole.addScaledVector(axis,-axis.dot(pole))
     if(pole.lengthSq()<.001) pole.set(-axis.y,axis.x,0)
     pole.normalize()

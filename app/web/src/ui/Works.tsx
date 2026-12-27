@@ -226,7 +226,7 @@ export default function Works() {
     <div className="wk-gallery" ref={gallery} style={still ? {} : {height:'calc(100dvh + '+range+'px)'}}>
       <div className="sticky">
         <motion.div className="index" inert={!still&&current!==0} style={still ? {opacity:1} : {opacity:fade,pointerEvents:accessible}}>
-          <h2 id="works-title"><small>{location.pathname.includes('/work')?'The Workshop':'03 / 04'}</small>Selected <em>work</em></h2>
+          <h2 id="works-title"><small>{location.pathname.includes('/work')?'The Workshop':'03 / 05'}</small>Selected <em>work</em></h2>
           {projects.map((project,i) => <button key={project.slug} aria-haspopup="dialog"
             onPointerEnter={()=>window.dispatchEvent(new CustomEvent('project-gaze',{detail:i}))}
             onPointerLeave={()=>window.dispatchEvent(new CustomEvent('project-gaze',{detail:-1}))}
@@ -252,7 +252,7 @@ export default function Works() {
             <span className="project-question">{project.question}</span>
             <span className="outcome">{[
               'I founded and shipped a WhatsApp AI platform, negotiated pricing and onboarded paying customers.',
-              'I built speech integrations for a marketplace serving nine Indian languages. Our team made the national Top 15 at the BHASHINI Hackathon.',
+              'I built speech integrations for a marketplace serving nine Indian languages at a separate AWS hackathon.',
               'I connected geolocated photo reports with validation and issue tracking in a civic platform.'
             ][i]}</span>
             <span className="art" aria-hidden>

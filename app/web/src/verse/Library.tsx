@@ -1,59 +1,24 @@
-import {useEffect,useRef,useState} from 'react'
-import {books,posts,type Book} from '../knowledge/catalog'
-import {useStore} from '../store'
-import Studio from './Studio'
+import Place from './Place'
+import {study} from './study'
+import {books,posts} from '../knowledge/catalog'
 import {site} from './routes'
-// An empty prop is deliberately outside the reading-history collection.
-const log:Book={id:'log',title:'Reading log',author:'Gaurav Pawar',genre:'Notebook',status:'Want to read',favorite:false,approved:false,verified:false,source:'',notes:'A blank page for the first reading notes.'}
-function Page({book,close}:{book:Book;close:()=>void}){
- const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{ref.current?.showModal()},[])
- return <dialog ref={ref} className="story" aria-labelledby="book-title" onClose={close}>
- <button onClick={()=>ref.current?.close()} aria-label="Close book">×</button>
- <small>{book===log?'Blank notebook':book.genre+' · '+book.status}</small>
- <h2 id="book-title">{book.title}</h2><strong>{book.author}</strong>
- {book.cover&&<img alt="" src={site(book.cover)}/>}
- <p>{[book.started,book.finished,book.rating&&book.rating+' / 5'].filter(Boolean).join(' · ')}</p>
- {[book.review,book.favoriteIdea,book.takeaway,book.notes].map((t,i)=>t&&<p key={i}>{t}</p>)}
- <small>{book.source}</small></dialog>
-}
+import {names} from '../knowledge/music'
 export default function Library(){
- const still=useStore(s=>s.still)
- const [filter,setFilter]=useState('All'),[genre,setGenre]=useState('All genres')
- const [id,select]=useState(location.hash.slice(1))
- const [ready,show]=useState(false)
- const book=id==='log'?log:books.find(b=>b.id===id)
- const list=books.filter(b=>(filter==='All'||b.status===filter||filter==='Favorites'&&b.favorite)&&(genre==='All genres'||b.genre===genre))
- useEffect(()=>{
-  const sync=()=>select(location.hash.slice(1))
-  window.addEventListener('hashchange',sync)
-  return ()=>window.removeEventListener('hashchange',sync)
- },[])
- useEffect(()=>{
-  const timer=setTimeout(()=>show(!!book),book&&!still?610:0)
-  return ()=>clearTimeout(timer)
- },[book,still])
- function choose(key:string){
-   if(key===id){show(true);return}
-   location.hash=key
- }
- return <main className="reading">
-  <Studio place="library" selected={book?.id} choose={choose} list={book&&!list.slice(0,6).includes(book)?[book,...list]:list.length?list:[log]}/>
-  <section><h1>The Reading <em>Room.</em></h1>
-   <p>Not everything I learn comes from a screen.</p>
-   <div className="filters">
-   <select aria-label="Reading status" value={filter} onChange={e=>setFilter(e.target.value)}>
-    {['All','Completed','Currently reading','Want to read','Favorites'].map(v=><option key={v} value={v}>{v==='All'?'All books':v}</option>)}
-   </select>
-   <select aria-label="Genre" value={genre} onChange={e=>setGenre(e.target.value)}>
-    {['All genres',...new Set(books.map(b=>b.genre))].map(v=><option key={v}>{v}</option>)}
-   </select></div>
-   <div className="shelfList">{list.map(b=><button key={b.id} onClick={()=>choose(b.id)}>{b.title} · {b.author} ↗</button>)}
-    {!list.length&&<span>{books.length?'No matches on this shelf.':'The first reading notes are still to come.'}</span>}
-    {!list.length&&<button onClick={()=>choose('log')}>Open the empty reading log ↗</button>}
-   </div>
-   {posts.filter(p=>p.kind==='writing').map(p=><details key={p.id} id={p.id} open={id===p.id}><summary>{p.title}</summary>{p.summary}</details>)}
-  </section>
-  {book&&ready&&<Page book={book} close={()=>{history.replaceState(null,'',location.pathname);select('');show(false)}}/>}
- </main>
+ return <Place library design={study} title="Between the lines" items={['Books','Writing desk','Drawer','Headphones','Window']}>{(key,choose)=>{
+  const b=books.find(item=>item.id===key)
+  if(b)return <div key={b.id}><h2>{b.title}</h2><strong>{b.author} · {b.status}</strong>
+   {b.cover&&<img width="160" src={site(b.cover)} alt={b.title}/>}
+   {[b.review,b.notes,b.favoriteIdea,b.takeaway].map((s,i)=>s&&<section key={i}><h3>{['Review','Margin notes','Favorite idea','Takeaway'][i]}</h3><p>{s}</p></section>)}
+   {b.quotations?.map(q=><blockquote key={q}>{q}</blockquote>)}
+   <button onClick={()=>choose('Books')}>Back to shelves</button></div>
+  if(key==='Headphones')return <><h2>For quiet hours</h2><p>{names} are on repeat.</p><a href="#on-repeat">Put a record on</a></>
+  return key==='Window'?<><h2>Window seat</h2><button onClick={()=>choose('Writing desk')}>Back to writing</button></>:key==='Books'?<><h2>Reading log</h2>
+   {books.length?books.map(b=><button key={b.id} onClick={()=>choose(b.id)}>{b.title} · {b.author}</button>):<p>No reading notes have been published yet. The books on these shelves are decorative.</p>}
+   <button onClick={()=>choose('Writing desk')}>Visit the writing desk</button></>:key==='Drawer'?<>
+   <h2>A keepsake</h2><img src={site('personal/11-thumb.webp')} width="210" alt="Gaurav at the VIPS podium"/><p>At the VIPS podium, away from the keyboard.</p><a href={site('achievements/')}>Visit the Memory Wall</a></>:<>
+   <h2>Kavyarang</h2><img width="260" src={site('personal/13-thumb.webp')} alt="Creative writing competition"/>
+   <p>Gaurav captained Lafzon Ke Legend to victory in the Literature Premier League.</p>
+   {posts.filter(p=>['writing','poetry','essay','reflection','kavyarang'].includes(p.kind)).map(p=><div key={p.id}><h3>{p.title}</h3><p>{p.summary}</p></div>)}
+   <button onClick={()=>choose('Drawer')}>Look inside the drawer</button></>
+ }}</Place>
 }

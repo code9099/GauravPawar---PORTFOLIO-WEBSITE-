@@ -17,6 +17,8 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+# Accept simultaneous module preloads and font requests on Windows too.
+ThreadingHTTPServer.request_queue_size = 128
 handler = functools.partial(Handler, directory=str(Path('dist').resolve()))
 with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
     threading.Thread(target=server.serve_forever,daemon=True).start()

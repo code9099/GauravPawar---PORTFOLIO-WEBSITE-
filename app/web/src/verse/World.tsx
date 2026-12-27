@@ -110,7 +110,7 @@ function Stage({place,intent='AttentiveIdle',selected,list,choose,busy,skip,fail
    <color attach="background" args={['#483b33']}/>
    <fog attach="fog" args={[work?'#232967':'#edb783',14,work?30:37]}/>
    <hemisphereLight args={['#eff6ff','#e9cab4',1.68]}/>
-   <directionalLight color="#fff4ea" position={[reading?-4:4,5,5.7]} intensity={2.03}/>
+   <directionalLight color="#fff4ea" position={[reading?-4:4,5,5.7]} intensity={2.03} castShadow shadow-mapSize={[512,512]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-normalBias={.025} shadow-bias={-.0003} shadow-intensity={.48}/>
    <directionalLight color="#e0edff" position={[reading?4:-4,2,2]} intensity={.88}/>
    <directionalLight color={work?'#91cbff':'#ffe7a5'} position={[-3,4,-4]} intensity={3.35}/>
    <primitive object={stage.room.root}/><primitive object={stage.rig.scene}/>
@@ -118,5 +118,5 @@ function Stage({place,intent='AttentiveIdle',selected,list,choose,busy,skip,fail
  </>
 }
 export default function World(props:StageProps&{fail:()=>void}){
- return <Canvas camera={{fov:34,near:.2,far:52}} dpr={props.inferring?.75:props.busy?1:[1,1.35]} frameloop="demand" gl={{antialias:true,alpha:false,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.11}}><Stage {...props}/></Canvas>
+ return <Canvas shadows={props.busy?false:true} camera={{fov:34,near:.2,far:52}} dpr={props.inferring?.75:props.busy?1:[1,1.35]} frameloop="demand" gl={{antialias:true,alpha:false,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.11}}><Stage {...props}/></Canvas>
 }

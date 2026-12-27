@@ -16,7 +16,7 @@ const {sin,cos,PI,abs,sign} = Math
 const squircle = (x:number) => sign(x) * abs(x)**.755
 
 function glasses(head:T.Group, silver:T.Material) {
-  const acetate = finish('#182134',.24,.27)
+  const acetate = finish('#aca49b',.24,.12)
   const lens = new T.MeshStandardMaterial({
     color:'#9faeb5',transparent:true,opacity:.048,depthWrite:false,roughness:.25,
   })
@@ -26,11 +26,11 @@ function glasses(head:T.Group, silver:T.Material) {
   for(const s of [-1,1]) {
     function rim(a:number,r=1):V3 {
       const y = squircle(sin(a))*r, x = squircle(cos(a))*r
-      return [s*(.379+.304*x*(1+.108*y)),y*.202+.019*x-.004,.979-.094*x-.013*r*r]
+      return [s*(.379+.304*x*(1+.108*y)),y*.229+.019*x-.004,.979-.094*x-.013*r*r]
     }
     const arc = (a:number,b:number,n:number) => Array.from({length:n},(_,i)=>rim(a+(b-a)*i/(n-1)))
     line(head,silver,arc(0,2*PI*63/64,64),.012,0,true).castShadow=false
-    line(head,acetate,arc(-.18,PI+.33,45),.024,.14).castShadow=false
+    line(head,acetate,arc(-.18,PI+.33,45),.031,.14).castShadow=false
     const glass = part(head,surface(48,8,(u,v)=>rim(u*PI*2,1-v*.999),true,s<0),lens)
     glass.castShadow=glass.receiveShadow=false
     part(head,surface(18,2,(u,v)=>{
@@ -59,7 +59,7 @@ function jacket(root:T.Group) {
   const wool=finish(coat,.93),lapel=finish(coat,.9),edge=finish(coat,.89)
   plate(wool,false);plate(lapel,false)
   wool.map=lapel.map=twill()
-  form(root,neck,[[.654,-2.035,.51],[v2?.539:.502,-1.606,.48],[v2?.483:.461,-1.25,.463],[.496,-.815,.516]],-.05)
+  form(root,neck,[[.702,-2.035,.51],[.612,-1.78,.5],[v2?.548:.502,-1.606,.48],[v2?.486:.461,-1.31,.474],[.512,-1.09,.497],[.544,-.815,.548]],-.05)
   form(root,knit,[[1.85,-4.3,.886],[1.566,-2.615,.781],[1.097,-2.112,.65],[.596,-1.884,.552],
     [.529,-1.631,.505],[.516,-1.496,.493],[.46,-1.477,.459]],-.028)
   form(root,knit,[[.536,-1.864,.519],[.585,-1.769,.557],[.552,-1.583,.537],[.534,-1.475,.518],[.48,-1.468,.48]],-.026)
@@ -156,7 +156,8 @@ function batchStatic(parent:T.Group) {
   }
 }
 
-export function sculpt() {
+// Yields between the heavy parts so a caller can let clicks and scrolling through.
+function* stages() {
   const root=new T.Group(), head = new T.Group()
   head.name='Portrait'
   const pivot=new T.Group(), coat=new T.Group()
@@ -164,17 +165,39 @@ export function sculpt() {
   head.position.y=.75
   pivot.add(head)
   root.add(pivot,coat)
-  const silver=finish('#93866b',.28,.57)
+  const silver=finish('#b9afa0',.27,.34)
   const {eyes,expression}=face(head)
+  yield
   const wind=hair(head)
+  yield
   const frames=new T.Group()
   head.add(frames)
   glasses(frames,silver)
   const patch=jacket(coat)
+  yield
   batchStatic(frames)
   batchStatic(coat)
   batchStatic(head)
+  yield
   const signal=threadTrace(root,head,patch)
   const contact=contactRig(root,pivot)
   return {scene:root,contact,animate:performanceRig(pivot,coat,eyes,frames,wind,signal,expression)}
+}
+
+export function sculpt() {
+  const work=stages()
+  for(;;) {
+    const step=work.next()
+    if(step.done) return step.value
+  }
+}
+
+/** The same character, built without holding the page for its whole duration. */
+export async function sculptInStages() {
+  const work=stages()
+  for(;;) {
+    const step=work.next()
+    if(step.done) return step.value
+    await new Promise<void>(done=>setTimeout(done))
+  }
 }

@@ -1,8 +1,9 @@
 import {useRef,useState,useEffect} from 'react'
 import {createPortal} from 'react-dom'
-import {places,room,site} from './routes'
+import {places,room,site,records} from './routes'
 import './directory.css'
 
+const link=(key:string)=>key==='on-repeat'?records:site(key&&key+'/')
 export default function Directory(){
   const ref=useRef<HTMLDialogElement>(null)
   const [open,set]=useState(false)
@@ -13,12 +14,13 @@ export default function Directory(){
         <path d="M2 21H22M5 21V9a7 7 0 0114 0V21M8 21V9a4 4 0 018 0V21M12 17L15 21M12 17L9 21"/><circle cx="13" cy="12" r=".55"/>
       </svg>Rooms
     </button>
-    {open&&createPortal(<dialog onClose={()=>set(false)} ref={ref} className="directory" aria-label="Gauravverse rooms"
+    {open&&createPortal(<dialog onClose={()=>set(false)} ref={ref} className="directory" aria-label="Rooms"
       onClick={e=>{if(e.currentTarget===e.target) ref.current?.close()}}>
       <div><button type="button" onClick={()=>ref.current?.close()} aria-label="Close rooms">×</button>
-      <small>GP &nbsp; / &nbsp; VISITOR GUIDE</small><h2>The <em>Gauravverse</em></h2>
-      {places.map(([key,title,line],i)=><a key={key} href={site(key?key+'/':'')} aria-current={key===room?'page':undefined}>
-        <span>0{i+1}</span><strong>{title}</strong><i>{key===room?'You are here':line}</i><b aria-hidden>↗</b>
-      </a>)}</div></dialog>,document.body)}
+      <h2>Where <em>to?</em></h2>
+      <nav aria-label="Rooms">{places.slice(0,-1).map(([key,title,theme])=><a key={key} href={link(key)} aria-current={key===room?'page':undefined}
+        onClick={()=>ref.current?.close()}><strong>{title}</strong><i>{key===room?'You are here':theme}</i></a>)}</nav>
+      <a className="express" href={site('review/')} aria-current={room==='review'?'page':undefined}>In a hurry? <span>Read the 30-second review</span></a>
+      </div></dialog>,document.body)}
   </>
 }

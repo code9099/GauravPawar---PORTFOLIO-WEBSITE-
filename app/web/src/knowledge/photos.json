@@ -1,0 +1,240 @@
+[
+  {
+    "id": "01",
+    "title": "The first chapter of AnytimeLLM",
+    "chapter": "Building",
+    "caption": "AnytimeLLM co-founder photograph.",
+    "project": "anytimellm",
+    "original": "01-downloads-1.00.50-PM.jpeg",
+    "sha256": "023cc75ef9351c732a4dfa1fdf85fc17b06c970f8e7a01f46e8eaea240462d8b",
+    "originalSize": [
+      1280,
+      948
+    ],
+    "full": "personal/01-full.webp",
+    "thumb": "personal/01-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "02",
+    "title": "Before the keyboard",
+    "chapter": "Origins",
+    "caption": "My childhood photograph.",
+    "project": null,
+    "original": "02-downloads-12.53.19-PM.jpeg",
+    "sha256": "ad766935501633d2922ae2f4d258608bff1367797e95d57373c8aecee1673c3a",
+    "originalSize": [
+      1600,
+      1192
+    ],
+    "full": "personal/02-full.webp",
+    "thumb": "personal/02-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "03",
+    "title": "A break between ideas",
+    "chapter": "Building",
+    "caption": "Hackathon group memory.",
+    "project": null,
+    "original": "03-downloads-12.53.20-PM.jpeg",
+    "sha256": "4052a049f46ea0ef31b9339b669dd17b6bab48ef4dfe7acc28ca11b7f8ff13de",
+    "originalSize": [
+      1280,
+      960
+    ],
+    "full": "personal/03-full.webp",
+    "thumb": "personal/03-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "04",
+    "title": "A snowman in the mountains",
+    "chapter": "Outside",
+    "caption": "Snowman and mountain memory.",
+    "project": null,
+    "original": "04-downloads-12.53.23-PM.jpeg",
+    "sha256": "1288414ec77b9c0d19b9a270dfcdf5fd5b13d8253a0e2b1df1ddfc2861eb7f13",
+    "originalSize": [
+      1023,
+      644
+    ],
+    "full": "personal/04-full.webp",
+    "thumb": "personal/04-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "05",
+    "title": "Into the snowy forest",
+    "chapter": "Outside",
+    "caption": "Snowy forest portrait.",
+    "project": null,
+    "original": "05-downloads-12.53.24-PM.jpeg",
+    "sha256": "ee7705e993168c2433ae2975d7bb8d7556f3c405479074f9e9207aadceff85c4",
+    "originalSize": [
+      960,
+      1280
+    ],
+    "full": "personal/05-full.webp",
+    "thumb": "personal/05-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "06",
+    "title": "An unexpected companion",
+    "chapter": "Outside",
+    "caption": "Mountain photograph with a dog.",
+    "project": null,
+    "original": "06-downloads-12.53.26-PM.jpeg",
+    "sha256": "42010eee2979cf91a4d8c95dd8f1487a7d5a764b8df9b63b1dd3a48f6747bca8",
+    "originalSize": [
+      960,
+      1280
+    ],
+    "full": "personal/06-full.webp",
+    "thumb": "personal/06-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "07",
+    "title": "The people behind the work",
+    "chapter": "Building",
+    "caption": "Hackathon group selfie.",
+    "project": null,
+    "original": "07-downloads-12.54.09-PM.jpeg",
+    "sha256": "ca3e15fb2c9b6e02ce46ca589e06f8c740dc6ecfa78b433fc4327d0295b15ea3",
+    "originalSize": [
+      1206,
+      880
+    ],
+    "full": "personal/07-full.webp",
+    "thumb": "personal/07-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "08",
+    "title": "A day outside the classroom",
+    "chapter": "Community",
+    "caption": "Kavyarang group outing.",
+    "project": null,
+    "original": "08-kavyarang-1.27.30-PM.jpeg",
+    "sha256": "ca830d8f112e8269e783c2d409a2970d0e6e95d20ed9ebcf31b478a597a232c5",
+    "originalSize": [
+      4080,
+      3072
+    ],
+    "full": "personal/08-full.webp",
+    "thumb": "personal/08-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "09",
+    "title": "A little colour on campus",
+    "chapter": "Community",
+    "caption": "Kavyarang cultural event.",
+    "project": null,
+    "original": "09-kavyarang-12.53.20-PM.jpeg",
+    "sha256": "135ac456b30a44369091b5ab8fe135e72b789244207208ca5220ff6d2975e97e",
+    "originalSize": [
+      1184,
+      1184
+    ],
+    "full": "personal/09-full.webp",
+    "thumb": "personal/09-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "10",
+    "title": "A moment of recognition",
+    "chapter": "Community",
+    "caption": "Individual medal photograph at VIPS-TC.",
+    "project": null,
+    "original": "10-kavyarang-12.53.21-PM-(1).jpeg",
+    "sha256": "808707b3ae52aee1ca90a612c49cb87df7a0104430e0cfc27249f4271fce102e",
+    "originalSize": [
+      1180,
+      1251
+    ],
+    "full": "personal/10-full.webp",
+    "thumb": "personal/10-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "11",
+    "title": "Finding a voice",
+    "chapter": "Community",
+    "caption": "Public speaking at the VIPS podium.",
+    "project": null,
+    "original": "11-kavyarang-12.53.21-PM.jpeg",
+    "sha256": "037df878f9f73ab5d776bead1cfbc71095b75083e58764bcdedd520c6e5aa230",
+    "originalSize": [
+      1171,
+      1214
+    ],
+    "full": "personal/11-full.webp",
+    "thumb": "personal/11-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "12",
+    "title": "A shared celebration",
+    "chapter": "Community",
+    "caption": "Kavyarang group medal photograph.",
+    "project": null,
+    "original": "12-kavyarang-12.53.22-PM.jpeg",
+    "sha256": "e6fbf5ec00e94d04ce91a9cc242a82ccbef6472c61e7ba28468484ebb63aabc3",
+    "originalSize": [
+      1280,
+      960
+    ],
+    "full": "personal/12-full.webp",
+    "thumb": "personal/12-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "13",
+    "title": "Putting words on paper",
+    "chapter": "Community",
+    "caption": "Creative writing competition.",
+    "project": null,
+    "original": "13-kavyarang-12.53.25-PM.jpeg",
+    "sha256": "aa2f896dd2d0168667fec1d2ea184e8862e1795128c324576428193c090d38ef",
+    "originalSize": [
+      1280,
+      854
+    ],
+    "full": "personal/13-full.webp",
+    "thumb": "personal/13-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  },
+  {
+    "id": "14",
+    "title": "Taking the floor",
+    "chapter": "Community",
+    "caption": "Classroom addressing and leadership.",
+    "project": null,
+    "original": "14-kavyarang-12.53.26-PM.jpeg",
+    "sha256": "6e7ad925ab52fa041cd9164c13d62f85b6d6c5cafd67409ffe01cbbdf6ee5edc",
+    "originalSize": [
+      1600,
+      1200
+    ],
+    "full": "personal/14-full.webp",
+    "thumb": "personal/14-thumb.webp",
+    "source": "Owner photo mapping",
+    "approved": true
+  }
+]

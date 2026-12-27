@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { FPS, FRAMES_PER_NODE, lastFrame, timeline, type V3 } from '../data/focusPoints'
-import { sculpt } from './portrait'
+import { sculptInStages, type sculpt } from './portrait'
 
 const stops = [
   { id: 'focus-0', focus: [0,.035,.93] as V3, height: 4.84, yaw: 26, roll: -3 },
@@ -9,8 +9,8 @@ const stops = [
 ]
 
 // Sample the orbit, rather than interpolating camera XYZ chords through the model.
-function procedural() {
-  const {scene,animate,contact} = sculpt()
+async function procedural() {
+  const {scene,animate,contact} = await sculptInStages()
   const cam = new T.PerspectiveCamera(23)
   cam.name = 'Camera'
   scene.add(cam)
@@ -131,6 +131,6 @@ export async function createRig() {
       if (import.meta.env.DEV) console.warn('Owner rig unavailable', err)
     }
   }
-  return bind(procedural(), true)
+  return bind(await procedural(), true)
 }
 export type Rig = Awaited<ReturnType<typeof createRig>>

@@ -1,0 +1,42 @@
+from pathlib import Path
+exec(Path('ROOM_REVIEW/PHASE_3/regression.py').read_text(encoding='utf-8-sig').split('with sync_playwright')[0])
+out=Path('CHARACTER_REVIEW/PHASE_6')
+base=f'http://127.0.0.1:{s.server_port}/'
+with sync_playwright() as pw:
+ b=pw.chromium.launch(channel='chrome')
+ p=b.new_page(reduced_motion='reduce')
+ p.set_default_timeout(26000)
+ p.on('pageerror',lambda e:print('ERROR',str(e)[:180]))
+ p.goto(base)
+ toggle=p.locator('.hero .motion')
+ print('reduced',toggle.inner_text())
+ if toggle.get_attribute('aria-pressed')=='false':toggle.click()
+ c=p.locator('canvas[data-ready=true]').first
+ c.wait_for()
+ p.locator('.hero .doorbell').hover()
+ p.wait_for_timeout(220)
+ print('hover',c.get_attribute('data-behavior'))
+ p.locator('.hero .print').click()
+ img=p.locator('dialog.proof[open] img')
+ img.wait_for()
+ src=img.get_attribute('src')
+ p.locator('.another').click()
+ for i in range(60):
+  p.wait_for_timeout(150)
+  if img.get_attribute('src')!=src:break
+ print('next pose',img.get_attribute('src')!=src)
+ p.screenshot(path=out/'after/print.jpg')
+ p.keyboard.press('Escape')
+ p.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
+ p.locator('canvas[data-call=lift]').wait_for()
+ p.wait_for_timeout(1900)
+ p.evaluate("scrollTo({top:0,behavior:'instant'})")
+ p.wait_for_timeout(3000)
+ print('interrupt',c.get_attribute('data-call'),c.get_attribute('data-behavior'))
+ toggle.click()
+ print('motion',toggle.inner_text())
+ for route in ['achievements','cafe','library','work']:
+  print(route,p.goto(base+route+'/').status,p.title())
+  p.wait_for_timeout(650)
+  p.go_back()
+  print('back',p.url,toggle.inner_text())

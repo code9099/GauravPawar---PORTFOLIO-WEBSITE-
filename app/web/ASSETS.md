@@ -17,3 +17,11 @@ The original portfolio art is for this project. No separate third-party media li
 ## Curious Press edition
 
 The live ink treatment, proofLayer shader, press layout, accents, jacket stripes, studio poses, animation timing, static fallback captures and generated poster design are original to this portfolio. The browser renders posters locally with the existing OFL fonts, GP signature and original portrait. No new external media, runtime service or typeface was added. The report's test evidence stays outside the site archive.
+
+## Phase 7
+
+- `src/music/Sleeve.tsx`, `sleeve.css` and the sleeve drawings in `src/verse/turntable.ts` are original typographic designs. They copy no album art, logo or photograph. Artist names identify the artists only.
+- `src/verse/turntable.ts` is an original procedural record player. The needle and record sounds are synthesized in `src/audio.ts`.
+- No commercial music, preview, lyric or artist image is stored. Playback is Spotify’s own embedded player, opened by the visitor.
+- `public/portrait*.jpg`, `public/contact*.jpg` and `public/cover.jpg` were captured again from the current character.
+- No package was added.

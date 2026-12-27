@@ -1,2 +1,19 @@
-# Start here
-This is a specification kit, not a runnable website. Open the extracted folder in Codex and paste FIRST_PROMPT.md. Reference: https://about.senbuzy.com/ and https://github.com/dayinji/sen-3d-resume . Upstream source code is MIT; personal content/assets are explicitly excluded (NOTICE). Keep original license. Work in a new app/ directory, leaving these specs intact. Clone upstream locally into a separate temporary reference directory, inspect commit and licenses, then transfer permitted source only; do not publish reference checkout. If clone/network fails, report and use original implementation based on specifications. Install Node supported LTS and Git. Blender is optional for initial procedural preview, necessary or equivalent tool for final custom character and authored camera path. Use npm commands in app/web if preserving upstream layout. No API keys needed. Before publication replace missing personal data and assets with verified owner-provided content. No GitHub repository has been modified by this kit.
+# The Curious Mind
+
+Gaurav Pawar's interactive portfolio, built with React, Three.js and Vite.
+
+## Run locally
+
+Use Node 22.16+ and npm 10.9+.
+
+```sh
+cd app/web
+npm ci
+npm run dev
+```
+
+See [the application guide](app/web/README.md) for production builds, accessibility checks, browser tests and regression suites. Keep [the public profile](specs/PROFILE.json) in place for the build.
+
+## Assets and attribution
+
+See [asset credits](app/web/ASSETS.md), the [MIT license](app/web/public/licenses/LICENSE) and [notice](app/web/public/licenses/NOTICE) for the Sen 3D Resume reference. Personal photos and portfolio content are excluded from the code license.

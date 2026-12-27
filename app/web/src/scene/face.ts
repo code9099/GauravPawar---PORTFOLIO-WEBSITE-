@@ -12,8 +12,8 @@ const bell = (x:number,y:number) => exp(-x*x-y*y)
 // Horizontal sections of the head [height, half width, depth, center]. Sample
 // the same function for the lips, brows and lids so they hug the cheeks in profile.
 const sections = [
-  [-1.245,.002,.002,.35],[-1.215,.214,.26,.35],[-1.134,.391,.476,.311],
-  [-.987,.554,.626,.188],[-.817,.695,.695,.128],[-.59,.792,.756,.078],
+  [-1.245,.002,.002,.35],[-1.215,.232,.27,.35],[-1.134,.411,.476,.311],
+  [-.987,.608,.626,.188],[-.817,.716,.695,.128],[-.59,.775,.756,.078],
   [-.36,.844,.81,.047],[-.19,.866,.854,.006],[.12,.842,.887,-.013],
   [.43,.851,.891,-.017],[.75,.84,.873,-.042],[1.03,.69,.75,-.045],
   [1.2,.422,.49,-.061],[1.3,.002,.002,-.07],
@@ -34,32 +34,43 @@ function slice(y:number) {
 function faceZ(x:number,y:number, section=slice(y)) {
   const [w,d,z] = section, r = x/w, ax = abs(x)
   const base = z + d * sqrt(Math.max(0,1-r*r)) * (1 + .22*r*r)
-  const brow = .043*bell((ax-.34)/.29,(y-.225)/.10)
-  const socket = -.069*bell((ax-.345)/.235,(y-.009)/.14)
-  const cheek = (.060+.013*x)*bell((ax-.49)/.284,(y+.252+.023*x)/.19)
-    -.024*bell((ax-.567)/.163,(y+.574)/.15)
-  const nose = .138*bell(x/.106,(y+.175)/.379) + .181*bell(x/.14,(y+.333)/.136)
-    + .078*bell((ax-.121)/.065,(y+.385)/.077) - .04*bell(x/.153,(y+.49)/.056)
+  const brow = .051*bell((ax-.34)/.30,(y-.225)/.126)
+  const socket = -.058*bell((ax-.345)/.242,(y-.009)/.145)+.014*bell((ax-.39)/.21,(y+.117)/.059)
+  const cheek = (.051+.009*x)*bell((ax-.49)/.307,(y+.249+.023*x)/.226)
+    -.014*bell((ax-.567)/.187,(y+.574)/.198)
+  const nose = .146*bell(x/.112,(y+.175)/.379) + .164*bell(x/.137,(y+.341)/.126)
+    + .073*bell((ax-.124)/.073,(y+.39)/.079) - .04*bell(x/.153,(y+.49)/.056)
   const mouth = .008*bell((ax-.047)/.026,(y+.543)/.097) + .048*bell(x/.316,(y+.678)/.156) - .014*bell((ax-.289)/.075,(y+.605)/.073)
   const jaw = .067*bell(x/.336,(y+1.014)/.168) - .037*bell(x/.178,(y+.818)/.07)
-  const contour=v2?.021*bell((ax-.47)/.24,(y+.29)/.17)-.041*bell((ax-.097)/.039,(y+.43)/.024):0
+  const contour=v2?.009*bell((ax-.47)/.26,(y+.29)/.19)-.022*bell((ax-.097)/.051,(y+.43)/.032):0
   return base + contour + (brow+socket+cheek+nose+mouth+jaw)*(1-smoothstep(ax,.71,.83))
 }
 
+// Share the linearized palette across vertices. Only the output is mutable.
+const complexionColors = {
+  skin:new T.Color('#bd805d'),
+  pink:new T.Color('#c65543'),
+  bounce:new T.Color('#edab87'),
+  beard:new T.Color('#2c2524'),
+  warm:new T.Color('#b36a4c'),
+  side:new T.Color('#ae6548'),
+}
 function complexion(x:number,y:number) {
   const ax=abs(x)
-  const color = new T.Color('#bc7656')
-  const pink = (.45+.092*x)*bell((ax-.5)/.244,(y+.32)/.172) + .53*bell(ax/.151,(y+.388)/.127)
-  color.lerp(new T.Color('#c65543'),pink)
+  const color = complexionColors.skin.clone()
+  const pink = (.32+.06*x)*bell((ax-.5)/.244,(y+.32)/.172) + .53*bell(ax/.151,(y+.388)/.127)
+  color.lerp(complexionColors.pink,pink)
   const bounce=.23*bell((ax-.46)/.235,(y+.19)/.095)+.14*bell(ax/.096,(y+.2)/.29)
-  color.lerp(new T.Color('#edab87'),bounce)
+  color.lerp(complexionColors.bounce,bounce)
   const beardEdge = hairline(ax)
   const beard = (1-smoothstep(y,beardEdge-.13,beardEdge+.06)) * (.56+.31*smoothstep(-y,.755,1.12))
   const moustache= .48*bell((ax-.168)/.163,(y+.543+.11*ax)/.048)
-  color.lerp(new T.Color('#2c2524'),beard+moustache)
-  const shadow = .31*bell((ax-.345)/.275,(y-.057)/.178) + .34*bell(ax/.211,(y+.459)/.044)
+  color.lerp(complexionColors.beard,beard+moustache)
+  const shadow = .24*bell((ax-.345)/.275,(y-.057)/.178) + .23*bell(ax/.211,(y+.459)/.065)
     + .22*bell(ax/.226,(y+.813)/.069) + .13*bell(ax/.29,(y+.562)/.063)
-  return color.multiplyScalar(1-shadow)
+  const temple=bell((ax-.736)/.142,(y-.035)/.43)
+  const warmth=bell((ax-.54)/.32,(y+.305)/.26)
+  return color.lerp(complexionColors.warm,warmth*.105).multiplyScalar(1-shadow-.123*temple)
 }
 
 const hairline=(x:number)=>-.807+pow(x/.808,3.2)*.76+.058*bell(x/.10,0)
@@ -100,21 +111,39 @@ function stubble() {
 }
 
 export function face(head:T.Group) {
-  const skin=finish('#ffffff',.74)
+  const skin=finish('#ffffff',.71)
   plate(skin,true)
   skin.vertexColors=true
   skin.map=stubble()
-  const geometry=surface(152,v2?111:110,(u,v)=>{
+  // Seeded, mipmapped microrelief keeps the pores stable at portrait scale.
+  const pores=new Uint8Array(128*128)
+  let seed=73
+  for(let i=0;i<pores.length;i++){
+    seed=seed*16807%2147483647
+    pores[i]=Math.round(130+70*seed/2147483647)
+  }
+  const grain=new T.DataTexture(pores,128,128,T.RedFormat)
+  grain.wrapS=grain.wrapT=T.RepeatWrapping
+  grain.repeat.set(7,4);grain.magFilter=T.LinearFilter
+  grain.generateMipmaps=true;grain.minFilter=T.LinearMipmapLinearFilter
+  grain.needsUpdate=true
+  skin.bumpMap=grain;skin.bumpScale=.009
+  // All vertices on a latitude share one undeformed cross-section.
+  const rows=v2?111:110
+  const latitudes=Array.from({length:rows+1},(_,j)=>{
+    const raw=v2?level(j>35?j-1:j):lerp(-1.245,1.3,.5-.5*cos(PI*(j/rows)))
+    return {raw,base:slice(raw)}
+  })
+  const geometry=surface(152,rows,(u,v)=>{
     const theta=(u-.5)*PI*2
-    const j=Math.round(111*v)
-    const raw=v2?level(j>35?j-1:j):lerp(-1.245,1.3,.5-.5*cos(PI*v))
-    const t=T.MathUtils.clamp(slice(raw)[0]*sin(theta)/.31,-1,1)
+    const {raw,base}=latitudes[Math.round(rows*v)]
+    const t=T.MathUtils.clamp(base[0]*sin(theta)/.31,-1,1)
     const y=raw+(v2&&cos(theta)>0?(seam(t)-level(35))*bell((raw-level(35))/.181,0)*(1-smoothstep(abs(theta),.43,.82)):0)
-    const section=slice(y)
-    const x=(v2?slice(raw)[0]:section[0])*sin(theta)
+    const section=y===raw?base:slice(y)
+    const x=base[0]*sin(theta)
     const z=cos(theta)>0 ? faceZ(x,y,section) : section[2]+section[1]*cos(theta)
     const tone=complexion(x,y)
-    if(cos(theta)<0) tone.lerp(new T.Color('#ae6548'),smoothstep(-cos(theta),0,.45))
+    if(cos(theta)<0) tone.lerp(complexionColors.side,smoothstep(-cos(theta),0,.45))
     return [x,y,z,tone]
   },true)
   if(v2){
@@ -130,7 +159,7 @@ export function face(head:T.Group) {
   const drivers=v2?[articulate(skull,'skin'),...interior(head,faceZ)]:[]
   const eyes:ReturnType<typeof makeEye>[]=[]
   const brown=finish('#401d20')
-  const fold=finish('#90462f'), lip=finish('#89412f'), salmon=finish('#9f533a')
+  const fold=finish('#90462f'), lip=finish('#844535',.66), salmon=finish('#a95c48',.54)
   const skinMid=finish('#b96b4b'), skinLight=finish('#cb805c')
   const curve = (s:number,pts:number[][]):V3[] => pts.map(([x,y,d])=>[s*x,y,faceZ(x,y)+d])
 
@@ -147,8 +176,8 @@ export function face(head:T.Group) {
     eyes.push(makeEye(head,s,faceZ,actor))
     if(v2) {
       const nostril=part(head,surface(24,6,(u,v)=>{
-        const x=.099+.044*v*cos(2*PI*u),y=-.43+.16*(x-.099)+.014*v*sin(2*PI*u)
-        return [s*x,y,faceZ(x,y)+.002]
+        const x=.099+.039*v*cos(2*PI*u),y=-.428+.21*(x-.099)+.011*v*sin(2*PI*u)
+        return [s*x,y,faceZ(x,y)+.004]
       },true,s>0),brown)
       drivers.push(articulate(nostril,'nose'))
     } else line(head,brown,curve(s,[[.051,-.435,.005],[.087,-.428,.009],[.118,-.418,.008],[.147,-.425,.003]]),.009,.53)
@@ -159,9 +188,9 @@ export function face(head:T.Group) {
   for(const top of [false,true]) {
     const lipMesh=surface(48,8,(u,v)=>{
       const t=2*u-1, x=t*.31, arc=1-t*t
-      const depth=top ? .03+.017*bell((abs(t)-.29)/.21,0) : -.055
+      const depth=top ? .034+.019*bell((abs(t)-.29)/.21,0) : -.062
       const y=smile(t)+depth*arc*v
-      return [x,y,faceZ(x,y)+.004+arc*(.022*(1-v)+.014*sin(PI*v))]
+      return [x,y,faceZ(x,y)+.004+arc*(.022*(1-v)+(top?.017:.022)*sin(PI*v))]
     },false,!top)
     lips.push(part(head,lipMesh,top?lip:salmon))
   }
@@ -172,8 +201,8 @@ export function face(head:T.Group) {
       return [x,y,faceZ(x,y)+.005+.023*(1-t*t)]
     }),.007,.3)
     drivers.push(articulate(edge,'upper'))
-    return {eyes,expression:(amount:number,wink:number)=>{
-      actor.update(amount,wink)
+    return {eyes,expression:(amount:number,wink:number,thought:number,alert:number)=>{
+      actor.update(amount,wink,thought,alert)
       for(const drive of drivers) drive(actor.weights)
     }}
   }

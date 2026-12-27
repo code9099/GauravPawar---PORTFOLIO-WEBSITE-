@@ -1,9 +1,11 @@
 import {qualityWindow} from './quality'
+import { useStore } from '../store'
+import { usePlayer } from '../music/player'
 import { tracing } from './proofLayer'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { EffectComposer, Bloom, DepthOfField, SMAA } from '@react-three/postprocessing'
-import type { DepthOfFieldEffect } from 'postprocessing'
+import type { DepthOfFieldEffect, EffectComposer as ComposerImpl } from 'postprocessing'
 import * as T from 'three'
 import Env from './Env'
 import { director } from './director'
@@ -11,6 +13,9 @@ import type {Shoot} from '../ui/proof'
 import { blinkAt } from './performance'
 import { frameCall } from './contact'
 import { FastLens } from './FastLens'
+import { painted } from '../paint'
+import { opening, wake } from './wake'
+import { warmUp } from './warm'
 import { createRig, release, type Rig } from './rig'
 import { FPS, FRAMES_PER_NODE, frameAt, measureStops, resumeFrames, worksEntry } from '../data/focusPoints'
 
@@ -22,21 +27,44 @@ const quality = {
   full: { dpr: 1.5, height: 480, min: .75 },
   compact: { dpr: 1.25, height: 320, min: .75 },
 }
+// Seconds on the performance clock with open eyes and a level head. Reduced
+// motion holds this pose in the live scene, so proportions, lighting, hair and
+// camera are the same renderer output as the animated portrait.
+const REST = 3.24
 
-function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
+function Stage({rig, fail, still, ready, warm}: {rig: Rig; fail: () => void; still: boolean; ready: boolean; warm: () => void}) {
+  const graphics = useStore(s => s.graphics)
   const { size, invalidate, gl, setDpr } = useThree()
   const compact = size.width <= 820 || matchMedia('(pointer:coarse)').matches
   const stacked = size.width <= size.height
-  const preset = compact ? quality.compact : quality.full
+  const preset = useMemo(() => {
+    const auto = compact ? quality.compact : quality.full
+    return graphics < 0 ? auto : [
+      { dpr: .75, height: 320, min: .75 }, { dpr: 1, height: 320, min: .75 },
+      { dpr: 1.5, height: 480, min: 1 }, { dpr: 2, height: 720, min: 2 },
+    ][graphics]
+  },[compact,graphics])
   const dof = useRef<DepthOfFieldEffect>(null)
-  const [economy,setEconomy] = useState(false)
+  const [constrained,setEconomy] = useState(false)
+  // Manual choices hold. Only Automatic may trade optics for frame rate.
+  const economy = graphics < 0 ? constrained : graphics < 2
   const lens = useMemo(() => new FastLens(),[])
   useEffect(() => () => lens.dispose(),[lens])
+  const composer = useRef<ComposerImpl>(null)
+  // Nothing draws until every shader is linked, so the page answers clicks meanwhile.
+  const scene = useThree(s => s.scene), camera = useThree(s => s.camera)
+  useEffect(() => {
+    if (ready) { invalidate(); return }
+    // A driver that never reports back must not leave the hero empty.
+    const timer = setTimeout(warm,5000)
+    warmUp(gl,scene,camera,() => composer.current).then(warm,warm)
+    return () => clearTimeout(timer)
+  },[camera,gl,invalidate,ready,scene,warm])
   const state = useMemo(() => ({
     stops: [] as number[], gallery: Infinity, frame: -1, focus: new T.Vector3(), a: new T.Vector3(),
     b: new T.Vector3(), v: new T.Vector3(), q: new T.Quaternion(), rot: new T.Euler(0,0,0,'YXZ'),
     mouse: new T.Vector2(), pointer: false, eased: new T.Vector2(), sky: new T.Vector4(), printPose:new T.Vector2(),
-    tracing:false,attention:new T.Vector2(),project:-1,contact:Infinity, call:0, answering:false, inContact:false,
+    navigation:new T.Vector2(),scrollLean:0,tracing:false,attention:new T.Vector2(),project:-1,contact:Infinity, call:0, answering:false, inContact:false,
     gaze:new T.Vector2(), seconds:0, acting:director(), lastInput:-10, hero:null as HTMLElement|null,
     budget:qualityWindow(),dpr: 1, previous: 0,
   }), [])
@@ -56,7 +84,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       invalidate()
     }
     const move = (e: PointerEvent) => {
-      if (compact || e.pointerType === 'touch' || (scrollY >= state.gallery + innerWidth && !state.inContact)) return
+      if (still || compact || e.pointerType === 'touch' || (scrollY >= state.gallery + innerWidth && !state.inContact)) return
       state.pointer = true
       state.lastInput=state.seconds
       state.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)
@@ -65,6 +93,14 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     const reset = () => {
       state.pointer = false
       state.mouse.set(0,0)
+      invalidate()
+    }
+    const orient=(e:Event)=>{
+      const item=e.target instanceof Element?e.target.closest('.hero nav a,.hero .doorbell,.keepsake,.directory a'):null
+      if(still||!item||scrollY>innerHeight*.25)return
+      const r=item.getBoundingClientRect()
+      state.navigation.set((r.left+r.right)/innerWidth-1,1-(r.top+r.bottom)/innerHeight)
+      state.acting.navigate(item.classList.contains('record'))
       invalidate()
     }
     const scroll = () => {
@@ -83,12 +119,12 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     reset()
     // Demand rendering for input. Give the visible animated portrait a
     // lower resting cadence, suspended behind the gallery and case studies.
-    const timer = rig.animate && pose===null ? window.setInterval(()=>{
+    const timer = rig.animate && pose===null && !still ? window.setInterval(()=>{
       if (!state.previous && !document.hidden && (scrollY < state.gallery+innerWidth || state.inContact) &&
           !document.querySelector('dialog[open]')) invalidate()
     },1000/(compact ? 20 : 25)) : undefined
     const wink=()=>{
-      if(scrollY<innerHeight*.25) {
+      if(!still && scrollY<innerHeight*.25) {
         state.acting.wink()
         invalidate()
       }
@@ -106,6 +142,15 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       state.project=(event as CustomEvent<number>).detail
       invalidate()
     }
+    // A record starting is worth a glance toward the player.
+    const heard=usePlayer.subscribe((now,before)=>{
+      if(still||now.status!=='playing'||before.status==='playing'||scrollY>innerHeight*.25)return
+      state.navigation.set(.62,-.86)
+      state.acting.navigate(true)
+      invalidate()
+    })
+    window.addEventListener('pointerover',orient)
+    window.addEventListener('focusin',orient)
     window.addEventListener('project-gaze',inspect)
     window.addEventListener('portrait-print',poseForPrint)
     window.addEventListener('portrait-wink',wink)
@@ -117,11 +162,15 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     canvas.addEventListener('webglcontextlost',fail)
     return () => {
       clearInterval(timer)
+      heard()
       backdrop?.style.removeProperty('transform')
       state.hero?.style.removeProperty('opacity')
       observer.disconnect()
       tracing.value=0
       window.removeEventListener('portrait-layer',reveal)
+      window.removeEventListener('pointerover',orient)
+      window.removeEventListener('focusin',orient)
+      state.acting.reset()
       window.removeEventListener('project-gaze',inspect)
       window.removeEventListener('portrait-print',poseForPrint)
       window.removeEventListener('portrait-wink',wink)
@@ -132,16 +181,34 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       document.documentElement.removeEventListener('pointerleave',reset)
       canvas.removeEventListener('webglcontextlost',fail)
     }
-  },[compact,fail,gl,invalidate,preset,rig,setDpr,state])
+  },[compact,fail,gl,invalidate,preset,rig,setDpr,state,still])
+
+  // Every pose below is written as an absolute transform from the frame, clock
+  // and call position. Entering either mode only has to drop the transient
+  // inputs; nothing is added to a previous pose, so switching cannot accumulate.
+  useEffect(() => {
+    state.acting.reset()
+    state.pointer = false
+    state.mouse.set(0,0)
+    state.eased.set(0,0)
+    state.gaze.set(0,0)
+    state.scrollLean = 0
+    state.project = -1
+    state.previous = 0
+    state.frame = -1
+    if (still) tracing.value = 0
+    gl.domElement.dataset.motion = still ? 'reduced' : 'full'
+    invalidate()
+  },[gl,invalidate,state,still])
 
   // Measure display delivery during the opening pose. Measuring useFrame's
   // delta here would mistake the intentional 20–25 Hz idle schedule for lag.
   // Load the single-pass lens before the first scroll on a constrained GPU.
   useEffect(()=>{
-    if (economy || !rig.animate || pose!==null) return
+    if (still || graphics >= 0 || economy || !rig.animate || pose!==null) return
     let request=0, start=0, samples=0
     const probe=(timestamp:number)=>{
-      if (!gl.domElement.dataset.ready || document.hidden) {
+      if (!gl.domElement.dataset.ready || document.hidden || opening()) {
         start=0
         samples=0
       } else if (!start) {
@@ -162,7 +229,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     }
     request=requestAnimationFrame(probe)
     return ()=>cancelAnimationFrame(request)
-  },[economy,gl,invalidate,preset,rig,setDpr,state])
+  },[economy,gl,graphics,invalidate,preset,rig,setDpr,state,still])
 
   // Priority two follows the compositor's priority-one draw, before swap.
   useFrame(()=>state.acting.expose(gl.domElement),2)
@@ -171,9 +238,10 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
   useFrame(({ camera }, delta) => {
     if (!(camera instanceof T.PerspectiveCamera)) return
     const s = state
-    const dt = clamp(delta, .001, .08)
-    s.seconds = pose===null ? s.seconds+dt : Number(pose)
-    const target = frameAt(scrollY, s.stops, s.gallery, rig.total)
+    // A long step lets every damped value arrive in one frame.
+    const dt = still ? 10 : clamp(delta, .001, .08)
+    s.seconds = pose!==null ? Number(pose) : still ? REST : s.seconds+dt
+    const target = still ? 0 : frameAt(scrollY, s.stops, s.gallery, rig.total)
     const gap = target - s.frame
     const tail = smoothstep(s.frame, resumeFrames, worksEntry)
     const returning=target<1 && s.frame>1
@@ -203,9 +271,10 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     if(revealed<.39) s.answering=false
     const previousCall=s.call
     const step=dt/(rig.call?.getClip().duration??2)
-    s.call=!inContact?0:take!==null?clamp(Number(take),0,1):
+    if(still) s.answering=inContact
+    s.call=!inContact?0:still?1:take!==null?clamp(Number(take),0,1):
       clamp(s.call+(s.answering?step:-1.5*step),0,1)
-    const playing=inContact && take===null && s.call!==Number(s.answering)
+    const playing=!still && inContact && take===null && s.call!==Number(s.answering)
     if(inContact) {
       const beat=s.call<.15?'ring':s.call<.31?'reach':s.call<.394?'grip':s.call<.72?'lift':s.call<.83?'listen':'answer'
       if(gl.domElement.dataset.beat!==beat) gl.domElement.dataset.beat=beat
@@ -240,7 +309,11 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     const resume = smoothstep(frame,0,FRAMES_PER_NODE) * (1 - smoothstep(frame,resumeFrames,worksEntry))
     const gallery = smoothstep(frame,resumeFrames,worksEntry)
     const watching=s.project>=0 && frame>184 && frame<216 && !inContact
-    const destination=watching?s.attention.set(stacked?.03:.81,(stacked?-.19:.18)-s.project*.193):s.mouse
+    const acting=s.acting.frame(dt,frame,inContact,s.call,s.pointer && s.seconds-s.lastInput<2.85)
+    const nav=acting.state==='navigation'
+    if(gl.domElement.dataset.behavior!==acting.state)gl.domElement.dataset.behavior=acting.state
+    s.scrollLean=T.MathUtils.damp(s.scrollLean,inContact?0:clamp(gap/45,-1,1),6,dt)
+    const destination=nav?s.navigation:watching?s.attention.set(stacked?.03:.81,(stacked?-.19:.18)-s.project*.193):s.mouse
     s.gaze.lerp(destination,1-Math.exp(-19*dt))
     s.eased.lerp(s.mouse,1-Math.exp(-4.6*dt))
     const angle = degToRad(4)
@@ -257,13 +330,14 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       const flight=index>1 && index<2 ? Math.sin(index*Math.PI)**2 : 0
       const offset = stacked ? .023 * hero - .06 * resume + flight*.235 : -.184 * hero + .245 * resume + .196 * gallery
       camera.translateX(span * camera.aspect * offset)
+      if (!stacked) camera.translateY(span * .048 * hero)
       if (stacked) {
         const low = size.height < 700 ? .18 : .126
         camera.translateY(span * (resume * low - .097 * hero - .077 * gallery - .19*flight))
       }
     } else if (compact) camera.translateX(-camera.position.distanceTo(s.focus) * .12 * resume)
     if(inContact) frameCall(camera,s.focus,s.call,stacked,s.eased)
-    const acting=s.acting.frame(dt,frame,inContact,s.call,s.pointer && s.seconds-s.lastInput<2.85)
+
     const {shot,pose:photo,mood,lid}=acting
     if((shot>0)!==gl.domElement.hasAttribute('data-printing'))
       gl.domElement.toggleAttribute('data-printing',shot>0)
@@ -307,9 +381,9 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     for (const eye of rig.eyes) {
       eye.obj.getWorldPosition(s.v).project(camera)
       const rest = rig.animate ? clamp(camera.rotation.y * .127,-.093,.093) : 0
-      const follow=(s.pointer||watching) && lid>.64 && shot===0 && (!inContact || s.call>.83)
+      const follow=(nav||s.pointer||watching) && lid>.64 && shot===0 && (!inContact || s.call>.83)
       let yaw = follow ? rest+.202*Math.tanh((s.gaze.x-s.v.x)*1.12) : rest
-      let pitch = follow ? .152*Math.tanh((s.v.y-s.gaze.y)*1.34) : 0
+      let pitch = follow ? .152*Math.tanh((s.v.y-s.gaze.y)*1.34) : .043*s.scrollLean
       if(inContact && rig.contact && eye.obj.parent){
         // Each eye sees a different point in its own local frame.
         const weight=smoothstep(s.call,.039,.11)*(1-smoothstep(s.call,.493,.673))
@@ -324,11 +398,11 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
     }
     if(gl.domElement.dataset.mood!==mood) gl.domElement.dataset.mood=mood
     if(acting.active) settling=true
-    if (rig.animate?.(s.seconds,dt,frame,watching?s.gaze:s.eased,s.pointer||watching,s.call,mood,lid,acting.salute) || cut || s.call!==previousCall)
+    if (rig.animate?.(s.seconds,dt,frame,watching||nav?s.gaze:s.eased,nav||s.pointer||watching,s.call,mood,lid,acting.salute) || cut || s.call!==previousCall)
       gl.shadowMap.needsUpdate=true
 
     // Only count continuous motion. An idle tab is not a slow GPU.
-    const grade=s.budget(delta,!!s.previous && pose===null,s.dpr,preset.min,
+    const grade=graphics>=0||opening()?undefined:s.budget(delta,!still && !!s.previous && pose===null,s.dpr,preset.min,
       Math.min(devicePixelRatio,preset.dpr),economy,inContact||acting.active)
     if(grade){
       if(grade.economy!==economy){
@@ -338,12 +412,13 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
       if(grade.dpr!==s.dpr)setDpr(s.dpr=grade.dpr)
     }
     s.previous = Number(settling)
-    const blinking=rig.animate && pose===null && (blinkAt(s.seconds+.078)>0 || blinkAt(s.seconds)>0)
+    const blinking=!still && rig.animate && pose===null && (blinkAt(s.seconds+.078)>0 || blinkAt(s.seconds)>0)
     if (settling || blinking) invalidate()
     const settled = s.frame===target ? String(Math.round(frame)) : ''
     if(gl.domElement.dataset.frame!==settled) gl.domElement.dataset.frame=settled
     if (!gl.domElement.dataset.ready) {
       if(!rig.call) gl.domElement.dataset.noCall='true'
+      wake()
       gl.domElement.dataset.ready = 'true'
       gl.shadowMap.autoUpdate = !rig.original
       gl.shadowMap.needsUpdate = true
@@ -353,7 +428,7 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
   return <>
     <Env compact={compact} stacked={stacked} sky={state.sky} printPose={state.printPose}/>
     <primitive object={rig.scene}/>
-    <EffectComposer multisampling={0} stencilBuffer={false} depthBuffer>
+    <EffectComposer ref={composer} multisampling={0} stencilBuffer={false} depthBuffer>
       {economy ? <primitive object={lens}/> : <>
         <DepthOfField ref={dof} target={[0,0,0]} height={preset.height} focusRange={1.95} bokehScale={3.2}/>
         <Bloom mipmapBlur intensity={.064} luminanceThreshold={.97} luminanceSmoothing={.17} />
@@ -363,12 +438,29 @@ function Stage({rig, fail}: {rig: Rig; fail: () => void}) {
   </>
 }
 
-export default function Scene({ fail }: {fail: () => void}) {
+function supportsGL() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    const supported = !!gl?.getExtension('EXT_color_buffer_float')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return supported
+  } catch { return false }
+}
+
+export default function Scene({ fail, still }: {fail: () => void; still: boolean}) {
   const [rig,setRig] = useState<Rig>()
+  const [ready,setReady] = useState(false)
+  const warm = useCallback(() => setReady(true),[])
   useEffect(() => {
     let current: Rig | undefined, disposed = false
-    createRig().then(result => {
+    painted().then(() => disposed ? undefined : createRig()).then(result => {
+      if (!result) return
       if (disposed) return release(result.scene)
+      if (!supportsGL()) {
+        release(result.scene)
+        fail()
+        return
+      }
       current = result
       setRig(result)
     }).catch(err => {
@@ -385,9 +477,9 @@ export default function Scene({ fail }: {fail: () => void}) {
     }
   },[fail])
   if (!rig) return null
-  return <Canvas frameloop="demand" shadows={{type:T.PCFShadowMap}} dpr={[.75,1.5]}
+  return <Canvas frameloop={ready ? 'demand' : 'never'} shadows={{type:T.PCFShadowMap}} dpr={[.75,1.5]}
     camera={{position:[0,0,13],fov:23,near:.1,far:160}}
     gl={{ antialias:false,stencil:false,depth:true,alpha:false,toneMapping:T.ACESFilmicToneMapping }}>
-    <Stage rig={rig} fail={fail}/>
+    <Stage rig={rig} fail={fail} still={still} ready={ready} warm={warm}/>
   </Canvas>
 }

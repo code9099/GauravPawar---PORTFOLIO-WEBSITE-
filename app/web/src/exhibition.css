@@ -133,7 +133,7 @@ footer h2 em{color:var(--clay)}
  footer .socials a{font-size:15px;padding:0}
  .address a,footer .socials a{border-color:#182c9155}
  footer .back{bottom:1svh}
- :is([data-mode=still],[data-mode=poster]) footer{background-image:url(/contact-mobile.jpg);background-size:auto 100%}
+ [data-mode=poster] footer{background-image:url(/contact-mobile.jpg);background-size:cover}
 }
 @media(max-aspect-ratio:1) and (max-height:710px){
  footer .invitation p{display:none}
@@ -188,9 +188,6 @@ footer h2 em{color:var(--clay)}
  .chapters button{min-width:44px}
  .chapters{top:7px}
  .index h2{white-space:nowrap}
-}
-@media(prefers-reduced-motion:reduce){
- .proof[open],dialog[open]:not(.proof){animation:none}
 }
 
 /* Static pages use their own paper instead of fading a stationary face
