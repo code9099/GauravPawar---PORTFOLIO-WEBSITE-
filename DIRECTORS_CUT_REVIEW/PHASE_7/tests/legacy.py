@@ -30,7 +30,19 @@ src=src.replace("   click('Guided tour');p.locator('.caption').wait_for();shot('
 src=src.replace("else:p.touchscreen.tap(196,670 if room=='library' else 561)","elif room=='library':p.touchscreen.tap(196,670)\n   else:p.get_by_label('Step back').tap()")
 src=src.replace("else:p.touchscreen.tap(190,660)","elif r=='library':p.touchscreen.tap(190,660)\n   else:p.get_by_label('Step back').tap()")
 src=src.replace("p.locator('input')","p.get_by_label('Ask Gaurav')") # Phase 4 added a second input.
-src=src.replace('http://127.0.0.1:5192/',os.environ.get('BASE','http://127.0.0.1:4181/'))
+# Some legacy scripts allocate a random loopback port. Route their browser
+# navigation through the requested deployment, including those dynamic ports.
+from urllib.parse import urlsplit
+from playwright.sync_api import Page
+base=os.environ.get('BASE','http://127.0.0.1:4181/').rstrip('/')+'/'
+goto=Page.goto
+def visit(page,url,**kwargs):
+    parts=urlsplit(url)
+    if parts.hostname == '127.0.0.1':
+        url=base+parts._replace(scheme='',netloc='').geturl().lstrip('/')
+    print('Visiting',url,flush=True)
+    return goto(page,url,**kwargs)
+Page.goto=visit
 # ONLY="old=>new;;old=>new" narrows a long script to one room or size so parts can run side by side.
 for pair in filter(None,os.environ.get('ONLY','').split(';;')):
     old,new=pair.split('=>');assert old in src,old;src=src.replace(old,new)

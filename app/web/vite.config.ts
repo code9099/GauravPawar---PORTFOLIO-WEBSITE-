@@ -85,7 +85,18 @@ export default defineConfig({
     },
     writeBundle(options,bundle){
       const dir=options.dir!
-      writeFileSync(resolve(dir,'_headers'),'/*\n'+Object.entries(headers).map(([k,v])=>'  '+k+': '+v).join('\n')+'\n')
+      // Only Vite's content-hashed bundles can be cached across releases.
+      const rules = [
+        '/*',
+        ...Object.entries(headers).map(([name,value]) => '  '+name+': '+value),
+        '/assets/*',
+        '  Cache-Control: public, max-age=31536000, immutable',
+        ...['gallery','personal','rooms','interiors','works'].flatMap(folder => [
+          '/'+folder+'/*',
+          '  Cache-Control: public, max-age=3600, must-revalidate',
+        ]),
+      ]
+      writeFileSync(resolve(dir,'_headers'),rules.join('\n')+'\n')
       writeFileSync(resolve(dir,'memories-redirect.js'),"const target=new URL('../achievements/',document.currentScript.src);target.search=location.search;target.hash=location.hash;location.replace(target.href)")
       // Only the homepage uses the portrait. Start downloads while React boots.
       const entry=resolve(dir,'index.html')

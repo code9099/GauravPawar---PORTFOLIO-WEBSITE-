@@ -8,7 +8,7 @@ SPY="""window.AC=[];const N=AudioContext;window.AudioContext=class extends N{con
 const cg=N.prototype.createGain;N.prototype.createGain=function(){const g=cg.call(this);(this.G??=[]).push(g);return g};window.src=0;const cb=N.prototype.createBufferSource;N.prototype.createBufferSource=function(){const s=cb.call(this),st=s.start.bind(s),sp=s.stop.bind(s);s.start=()=>{if(s.loop)src++;st()};s.stop=()=>{if(s.loop)src--;sp()};return s}"""
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio'])
-    c=b.new_context(viewport={'width':1440,'height':900});c.add_init_script(SPY);g=c.new_page();third=[];g.on('request',lambda r:third.append(r.url) if '127.0.0.1' not in r.url and not r.url.startswith(('data:','blob:')) else None)
+    c=b.new_context(viewport={'width':1440,'height':900});c.add_init_script(SPY);g=c.new_page();third=[];g.on('request',lambda r:third.append(r.url) if not r.url.startswith(base.rstrip('/')+'/') and not r.url.startswith(('data:','blob:')) else None)
     if offline:
         print("Offline Spotify protocol fixture, no media")
         api="""window.onSpotifyIframeApiReady({createController(slot,opts,cb){
