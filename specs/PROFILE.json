@@ -8,7 +8,63 @@
   },
   "experience": [
     {
-      "organization": "Dr. D. Y. Patil Online, Pune"
+      "id": "dpu",
+      "organization": "Dr. D. Y. Patil Online, Pune",
+      "group": "professional",
+      "role": "AI Intern · Admissions",
+      "period": "Current · 3-month internship",
+      "summary": "Building AI-assisted admissions workflows, landing-page automation and data integration tools."
+    },
+    {
+      "id": "teslalab",
+      "organization": "TeslaLab AI",
+      "group": "professional",
+      "role": "Startup development contributor",
+      "period": "2 months",
+      "summary": "Contributed to GitHub integration and agentic code-fix workflows; the public repository records merged pull requests under my GitHub account.",
+      "href": "https://github.com/TeslaLab-AI/website/pull/3",
+      "linkLabel": "Merged pull request"
+    },
+    {
+      "id": "anytimellm",
+      "organization": "AnytimeLLM",
+      "group": "professional",
+      "role": "Co-founder & full-stack AI engineer",
+      "period": "Independent product",
+      "summary": "Built and deployed the multi-tenant conversational AI platform, integrated WhatsApp and onboarded paying customers.",
+      "href": "https://anytimellm.in/",
+      "linkLabel": "Product website"
+    },
+    {
+      "id": "freelance",
+      "organization": "Independent freelancing",
+      "group": "professional",
+      "role": "Freelance developer",
+      "summary": "Independent software development and project work. Client identities and outcomes are not published."
+    },
+    {
+      "id": "github",
+      "organization": "GitHub",
+      "group": "open-source",
+      "role": "Independent development & open-source activity",
+      "period": "About 1 year",
+      "summary": "Developing software, maintaining projects and participating in open-source workflows.",
+      "href": "https://github.com/code9099",
+      "linkLabel": "GitHub profile"
+    },
+    {
+      "id": "rocketchat",
+      "organization": "Rocket.Chat",
+      "group": "open-source",
+      "role": "Open-source contribution activity",
+      "summary": "Owner-reported contribution activity; individual pull requests or merged changes are not linked."
+    },
+    {
+      "id": "oppia",
+      "organization": "Oppia",
+      "group": "open-source",
+      "role": "Open-source contribution activity",
+      "summary": "Owner-reported contribution activity; individual pull requests or merged changes are not linked."
     }
   ],
   "projects": [
@@ -34,5 +90,6 @@
     "email": "feelpawarmusic@gmail.com",
     "github": "https://github.com/code9099",
     "linkedin": "https://www.linkedin.com/in/gaurav-pawar-aa8a93276"
-  }
+  },
+  "experienceSummary": "Around 1.5 years of hands-on development across internships, product building, freelancing and GitHub activity."
 }

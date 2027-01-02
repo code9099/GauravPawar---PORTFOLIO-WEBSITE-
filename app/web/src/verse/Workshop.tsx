@@ -2,7 +2,7 @@ import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {profile} from '../data/profile'
 import {architecture} from '../data/architecture'
 import {site} from './routes'
-import {resume} from '../knowledge/resume'
+import {experienceGroups,resume} from '../knowledge/resume'
 import {useStore} from '../store'
 import {desks,run} from './traces'
 import type {build} from './bench'
@@ -126,6 +126,9 @@ export default function Workshop(){
  {i!==4&&<button className="labExpand" aria-pressed={wide} onClick={()=>expand(!wide)}>{wide?'Compact':'Expand'}</button>}
  {i===4?<><small>QUICK TECHNICAL REVIEW</small><h2>Gaurav Pawar</h2><p>{profile.headline} · {profile.degree}</p>
  <div className="labLinks"><a href={profile.github}>GitHub ↗</a><a href={profile.linkedin}>LinkedIn ↗</a><a href={'mailto:'+profile.email}>{profile.email}</a><a {...resume}>Résumé ↓ TXT</a></div>
+ <section><h3>Experience &amp; open source</h3><p>{profile.experienceSummary}</p>
+ {experienceGroups.map(group=><div key={group.title}><h4>{group.title}</h4>{group.entries.map(e=><p key={e.id}><strong>{e.organization}</strong> · {e.role}{e.period?' · '+e.period:''}</p>)}</div>)}
+ <div className="labLinks"><a href={site('review/#r-experience')}>Full experience and evidence ↗</a></div></section>
  {desks.map((d,j)=><section key={d.name}><h3>{d.name}</h3><small>{d.role}</small><p>{d.part}</p>{j<3&&<p>{architecture[profile.projects[j].slug].stack}</p>}<button onClick={()=>enter(j)}>Inspect system →</button>{links(j)}</section>)}</>:match&&<>
  <Station key={hash} i={i} start={match[2]}/>
  <div className="labRow"><button onClick={()=>enter(4)}>All projects</button>{i<3?<button onClick={()=>enter(i+1,'Product',!!match[3])}>Next bench →</button>:<button onClick={close}>Finish visit</button>}</div></>}

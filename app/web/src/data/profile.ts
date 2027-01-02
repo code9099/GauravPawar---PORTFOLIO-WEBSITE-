@@ -5,6 +5,16 @@ export interface Project {
   repository:string
   privateRepo:boolean
 }
+export interface Experience {
+  id: string
+  organization: string
+  group: 'professional' | 'open-source'
+  role: string
+  period?: string
+  summary: string
+  href?: string
+  linkLabel?: string
+}
 interface Profile {
   name: string
   headline: string
@@ -12,6 +22,8 @@ interface Profile {
   school: string
   degree: string
   organization: string
+  experienceSummary: string
+  experience: Experience[]
   email: string
   github: string
   linkedin: string

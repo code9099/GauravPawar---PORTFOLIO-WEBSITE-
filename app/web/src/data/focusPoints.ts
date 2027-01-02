@@ -8,7 +8,7 @@ type Entry = { label: string; heading: string; body: string; focus: V3; yaw: num
 const entries: Entry[] = [
   { label: 'Education', heading: profile.school, body: profile.degree,
     focus: [.366, .02, .915], yaw: 21, roll: -5, height: 2.23 },
-  { label: 'Internship', heading: profile.organization, body: 'AI transformation',
+  { label: 'Current role', heading: profile.organization, body: 'AI internship · Admissions automation',
     focus: [.728, -2.144, .542], yaw: 22, roll: 2, height: 1.48 },
   { label: 'Focus', heading: 'Applied AI & software', body: profile.intro,
     focus: [-.41, .06, .82], yaw: -33, roll: 5, height: 3.22 },

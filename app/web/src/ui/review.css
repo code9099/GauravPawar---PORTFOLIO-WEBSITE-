@@ -1,4 +1,4 @@
-/* Reads in half a minute, prints on one sheet, needs no 3D. */
+/* Professional profile, print-friendly, no 3D required. */
 .verse.review{background:#fdf8ea;color:#172241}
 .verse :is(.review,.music-page){font:16px/1.5 var(--display)}
 main.review{max-width:1080px;margin:auto;padding:104px 5vw 70px}
@@ -16,6 +16,12 @@ main.review>section{display:grid;grid-template-columns:minmax(150px,1fr) 4fr;gap
 .review h3{font:780 27px/1.1 var(--display);letter-spacing:-.05em;color:var(--blue)}
 .review .meta{font-weight:640;margin:3px 0 6px}
 .review article p{max-width:68ch}
+#r-experience{scroll-margin-top:90px}
+.review .experience-lead{font-weight:650;max-width:68ch;margin:0 0 22px}
+.review .career-group+.career-group{margin-top:22px}
+.review .career-group-title{font:italic 400 22px/1.2 var(--serif);color:#b03112;margin-bottom:12px}
+.review .career-entry h4{font:780 clamp(19px,2vw,24px)/1.15 var(--display);letter-spacing:-.035em;color:var(--blue);margin:0}
+.review .career-entry .meta span{font-weight:450;color:#4b5570}
 .review .stack{font-size:14px;color:#4b5570;margin-top:5px}
 .review .go{display:flex;flex-wrap:wrap;gap:0 22px;font-size:15px}
 .review dl>div{display:grid;grid-template-columns:120px 1fr;gap:4px 18px;padding:5px 0}
@@ -27,6 +33,7 @@ main.review>section{display:grid;grid-template-columns:minmax(150px,1fr) 4fr;gap
  @page{margin:14mm}
  .verse.review{background:none}.review>.mapbar,.review>nav,.reach li:last-child{display:none!important}
  main.review{padding:0;max-width:none;font-size:10.5pt;line-height:1.36}
+ .review .career-entry h4{font-size:13pt}.review .career-group-title{font-size:12pt}.review .experience-lead{margin-bottom:8px}.review .career-group+.career-group{margin-top:10px}
  .review h1{font-size:38pt}.review h2{font-size:16pt}.review h3{font-size:14pt}.review .role{font-size:16pt}.review .lead{font-size:11.5pt}
  main.review>section{padding:10px 0 6px;break-inside:auto}.review article{break-inside:avoid;padding-bottom:7px}.review article+article{padding-top:7px}
  .review :is(.reach,.go) a{min-height:0}

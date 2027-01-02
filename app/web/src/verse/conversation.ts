@@ -41,7 +41,18 @@ export function retrieve(prompt:string,last?:string):Reply{
  if(q===' what kind of engineer are you ')return get('skills')
  if(q===' why should i hire you ')return get('projects')
  if(q===' what do you do outside technology ')return get('photo-essay')
- if(q===' what have you learned from your internships ')return {...get('job'),text:get('job').text+' I don’t have verified personal takeaways from it yet.'}
+ if(q===' what have you learned from your internships ')return {...get('job'),text:get('job').text+' I haven’t published personal reflections from these roles yet.'}
+ const careerMatch=[
+  ['dpu',/ (dpu|dy patil|d y patil|admissions) /],
+  ['teslalab',/ (teslalab|tesla lab|tesla labs|teslalab ai) /],
+  ['rocketchat',/ (rocket chat|rocketchat) /],
+  ['oppia',/ oppia /],
+  ['freelance',/ (freelance|freelancing) /],
+  ['github',/ (open source|github contributions|github activity) /],
+ ] as const
+ const career=careerMatch.find(([,pattern])=>pattern.test(q))
+ if(career)return get('experience-'+career[0])
+ if(/ (work experience|work history|career|years of experience|how long have you worked) /.test(q))return get('job')
  if(/ (lpl|lafzon ke legend|kavyarang|literature premier league|literary leadership|achievements) /.test(q)&&!q.includes(' bhashini ')&&!q.includes(' zariya ')&&!/ (when|how many|year|date|other|score) /.test(q))return {...get('photo-essay'),text:'I captained Lafzon Ke Legend to victory in the Literature Premier League. You can see the trophy, medals and my Kavyarang memories on the Memory Wall.'}
  const score=(f:Fact)=>Math.max(0,...f.terms.map(term=>q.includes(normalize(term))?term.length:0))
  const named=facts.find(f=>projects.includes(f.id)&&score(f))
@@ -52,7 +63,7 @@ export function retrieve(prompt:string,last?:string):Reply{
  if(q.includes(' bhashini ')&&!/ (other|edition|year|when|organizer|date|leap|police|certificate) /.test(q))return get('bhashini')
  if(/ (projects|project list|what have you built|what did you build|your portfolio|your work) /.test(q)&&!named)return get('projects')
  if(/ (skills|your stack|skill set|your languages|what do you know) /.test(q)&&!named)return get('skills')
- if(!named&&/ (job|internship|education|degree|introduce|experience|about yourself) /.test(q))return record(facts.find(f=>['about','school','job'].includes(f.id)&&score(f)))
+ if(!named&&/ (job|internship|education|degree|introduce|experience|about yourself) /.test(q))return record(facts.filter(f=>['about','school','job'].includes(f.id)&&score(f)).sort((a,b)=>score(b)-score(a))[0])
  const recent=last&&projects.includes(last)?last:undefined
  const topic=named?.id??recent
  if(topic&&/ (who built|who founded|founder of|who started|did you build|who created) /.test(q))return get(topic==='anytimellm'?'founder':topic)
