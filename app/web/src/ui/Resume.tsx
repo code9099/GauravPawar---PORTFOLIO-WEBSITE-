@@ -2,6 +2,7 @@ import { useEffect,useState } from 'react'
 import { motion } from 'framer-motion'
 import { measureStops, timeline } from '../data/focusPoints'
 import { useStore } from '../store'
+import { site } from '../verse/routes'
 
 export default function Resume() {
   const [plate,setPlate]=useState(false)
@@ -67,6 +68,7 @@ export default function Resume() {
               </button>
               {plate&&<span role="status">{i?'The lines follow the cut of the jacket panels.':'Watch the surface move with my cheeks and jaw.'}</span>}
             </div>}
+            {i===1&&<a href={site('review/#r-experience')} className="decision">Full experience &amp; open source ↗</a>}
             {i===2&&<a href="#work/anytimellm" className="decision">When should AI hand off to a person? ↗</a>}
           </motion.div>
         </div>

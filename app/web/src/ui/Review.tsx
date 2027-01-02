@@ -1,6 +1,7 @@
+import { useEffect } from 'react'
 import { profile } from '../data/profile'
 import { caseURL } from '../knowledge/catalog'
-import { leadership, recognition, resume, work } from '../knowledge/resume'
+import { experienceGroups, leadership, recognition, resume, work } from '../knowledge/resume'
 import { site } from '../verse/routes'
 import './review.css'
 
@@ -17,6 +18,9 @@ const status = [
 ]
 
 export default function Review() {
+  useEffect(() => {
+    if (location.hash === '#r-experience') document.getElementById('r-experience')?.scrollIntoView({ block: 'start' })
+  }, [])
   return <main className="review">
     <header>
       <h1>{profile.name}</h1>
@@ -30,6 +34,20 @@ export default function Review() {
         <li><button type="button" onClick={() => print()}>Print this page</button></li>
       </ul>
     </header>
+    <section aria-labelledby="r-experience"><h2 id="r-experience">Experience</h2>
+      <div className="career">
+        <p className="experience-lead">{profile.experienceSummary}</p>
+        {experienceGroups.map(group => <section className="career-group" key={group.title} aria-label={group.title}>
+          <h3 className="career-group-title">{group.title}</h3>
+          {group.entries.map(e => <article key={e.id} className="career-entry">
+            <h4>{e.organization}</h4>
+            <p className="meta">{e.role}{e.period && <span> · {e.period}</span>}</p>
+            <p>{e.summary}</p>
+            {e.href && <p className="go"><a href={e.href}>{e.linkLabel ?? 'Evidence'}</a></p>}
+          </article>)}
+        </section>)}
+      </div>
+    </section>
     <section aria-labelledby="r-work"><h2 id="r-work">Selected work</h2>
       <div>{work.map((p, i) => <article key={p.slug}>
         <h3>{p.title}</h3>
@@ -45,7 +63,6 @@ export default function Review() {
     </section>
     <section aria-labelledby="r-path"><h2 id="r-path">Background</h2>
       <dl>
-        <div><dt>Experience</dt><dd>AI transformation internship, {profile.organization}</dd></div>
         <div><dt>Education</dt><dd>{profile.degree}, {profile.school}</dd></div>
         <div><dt>Recognition</dt><dd>{recognition.map(m => <span key={m.id}>{m.title}, {m.event}{m.classification === 'Team' && ' (team result)'}</span>)}</dd></div>
         <div><dt>Leadership</dt><dd>{leadership}</dd></div>

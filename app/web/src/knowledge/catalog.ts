@@ -39,7 +39,12 @@ const projectFacts=projects.flatMap(p=>{
 export const facts:Fact[]=[
  fact('about','who are you|about yourself|introduce|about gaurav|what do you do|who is gaurav|yourself|who is this|your name', 'I’m '+profile.name+', an AI engineer and software developer. '+profile.intro,'Portfolio',site(),'Public profile'),
  fact('school','college|university|degree|study|studied|education|school|studying|vips|ggsipu',profile.degree+' at '+profile.school+' is the education listed in my profile.','Journey',site('#resume'),'Public education entry'),
- fact('job','job|intern|internship|work experience|work history|experience|employer','My public experience includes an AI transformation internship at '+profile.organization+'.','Journey',site('#focus-2'),'Approved internship summary'),
+ fact('job','job|intern|internship|work experience|work history|experience|employer|career|how long','I have '+profile.experienceSummary.replace(/^Around /,'around ').replace(/\.$/,'')+'. I’m currently an AI intern at '+profile.organization+'. My background also includes TeslaLab AI, AnytimeLLM, freelancing and open-source activity on GitHub.','Professional experience',site('review/#r-experience'),'Owner-reported career duration and public experience'),
+ ...profile.experience.filter(e=>e.id!=='anytimellm').map(e=>fact('experience-'+e.id, ({
+   dpu:'dpu|dy patil|d y patil|admissions',teslalab:'teslalab|tesla lab|tesla labs|teslalab ai',
+   freelance:'freelance|freelancing',github:'open source|github contributions|github activity',
+   rocketchat:'rocket chat|rocketchat|rocket chat io',oppia:'oppia'
+ } as Record<string,string>)[e.id]??e.organization, e.organization+' — '+e.role+(e.period?' ('+e.period+')':'')+'. '+e.summary,'Professional experience',site('review/#r-experience'),e.href??'Owner-reported experience',e.id)),
  fact('contact','reach|email|contact|linkedin|github|connect with|get in touch','You can reach me at '+profile.email+'. My GitHub and LinkedIn links are on the contact page.','Get in touch',site('#contact'),'Public contact details'),
  fact('photo-essay','photos|photographs|photo album|memories|childhood|mountains|creative writing|public speaking','My Memory Wall collects personal memories from childhood, hackathons, Kavyarang, public speaking and the mountains.','Memory Wall',site('achievements/'),'Owner photo mapping'),
  fact('projects','work on|projects|portfolio|your work|built|flagship|what have you made','I founded AnytimeLLM for WhatsApp customer service. I also contributed to Zariya, a voice-first marketplace, and JanConnect, a civic reporting platform.','Workshop',site('work/'),'Approved project roles'),

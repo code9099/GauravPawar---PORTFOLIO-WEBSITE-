@@ -12,6 +12,8 @@ const profile = {
   school: source.education.institution,
   degree: source.education.degree,
   organization: source.experience[0].organization,
+  experienceSummary: source.experienceSummary,
+  experience: source.experience,
   // Owner requested the team links with explicit access labels.
   projects: source.projects.map(({ title, slug, url, repository }) =>
     ({ title, slug, url, repository, privateRepo:slug!=='anytimellm' })),
